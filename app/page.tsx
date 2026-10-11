@@ -73,6 +73,18 @@ export default function HomePage() {
             <span>Delivery run on the 23rd of every month</span>
             <span>Works on your phone</span>
           </div>
+          <div className="home-phone" aria-hidden>
+            <div className="home-phone__body">
+              <i className="home-phone__notch" />
+              <div className="home-phone__bar">Stock count</div>
+              <div className="home-phone__rows">
+                <div className="home-phone__row"><b>Moringa Powder</b><span><em>−</em>12<em>+</em></span></div>
+                <div className="home-phone__row"><b>Cashew Nuts</b><span><em>−</em>8<em>+</em></span></div>
+                <div className="home-phone__row home-phone__row--low"><b>Pumpkin Seeds</b><span><em>−</em>2<em>+</em></span></div>
+              </div>
+              <div className="home-phone__btn">Send count</div>
+            </div>
+          </div>
         </div>
       </section>
 

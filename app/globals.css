@@ -40,6 +40,20 @@ body {
 .home-lead { margin: 0 auto 18px; max-width: 520px; font-size: .98rem; line-height: 1.55; color: rgba(255,255,255,.88); }
 .home-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .home-chips span { padding: 6px 13px; border-radius: 999px; background: rgba(0,0,0,.25); font-size: .78rem; color: #e9f5cf; }
+.home-phone { position: relative; width: 190px; height: 168px; margin: 22px auto 0; overflow: hidden; }
+.home-phone::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 56px; background: linear-gradient(180deg, rgba(18,41,11,0), rgba(18,41,11,.85)); pointer-events: none; }
+.home-phone__body { position: absolute; left: 0; top: 0; width: 190px; height: 330px; padding: 8px; border-radius: 30px; background: linear-gradient(160deg, #2b2f27, #0d100b); box-shadow: 0 0 0 2px #52584a, 0 18px 40px rgba(0,0,0,.5); transform: rotate(-3deg); transform-origin: 50% 100%; animation: home-rise .8s .5s ease both; }
+.home-phone__notch { position: absolute; left: 50%; top: 11px; width: 56px; height: 14px; margin-left: -28px; border-radius: 9px; background: #0d100b; z-index: 2; }
+.home-phone__bar { margin: 0 -0px; padding: 28px 0 9px; border-radius: 22px 22px 0 0; background: linear-gradient(135deg, #5e8f2a, #3f6a1b); color: #fff; font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-align: center; }
+.home-phone__rows { display: grid; gap: 6px; padding: 9px 8px; background: #f4f6ec; }
+.home-phone__row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 8px; border-radius: 10px; background: #fff; box-shadow: 0 1px 3px rgba(30,45,15,.12); color: #2a3320; text-align: left; }
+.home-phone__row b { font-size: .64rem; font-weight: 700; }
+.home-phone__row span { display: inline-flex; align-items: center; gap: 6px; font-size: .7rem; font-weight: 800; color: #3f6a1b; }
+.home-phone__row em { font-style: normal; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: #e6efd4; font-size: .7rem; font-weight: 800; color: #3f6a1b; }
+.home-phone__row--low { box-shadow: 0 0 0 1.5px #e6bf58, 0 1px 3px rgba(30,45,15,.12); }
+.home-phone__row--low span { color: #b3741a; }
+.home-phone__btn { margin: 0 8px; padding: 8px; border-radius: 10px; background: linear-gradient(100deg, #e6bf58, #f5d878); color: #3a2a05; font-size: .7rem; font-weight: 800; text-align: center; background-clip: padding-box; }
+@media (prefers-reduced-motion: reduce) { .home-phone__body { animation: none; } }
 .home-roles { position: relative; z-index: 2; max-width: 860px; margin: -56px auto 0; padding: 0 16px 40px; }
 .home-roles__head { text-align: center; margin-bottom: 14px; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.35); }
 .home-roles__grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
