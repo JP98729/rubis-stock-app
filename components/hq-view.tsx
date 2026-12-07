@@ -4,7 +4,7 @@ import { signingDate } from "@/lib/utils";
 import { useState } from "react";
 import type { Audience } from "@prisma/client";
 import { Send, CheckCircle2, Package } from "lucide-react";
-import { RUBIS_LOGO, GREEN, GREEN_DARK, RANGES, RANGE_COLORS, RANGE_TINT } from "@/lib/brand";
+import { RUBIS_LOGO, GREEN, GREEN_DARK, RANGES, RANGE_COLORS, RANGE_TINT, canOrder } from "@/lib/brand";
 import { ToastView, useToast } from "./toast";
 import { ProductThumb, RangeName } from "./ui";
 import { SignaturePad } from "./signature-pad";
@@ -157,7 +157,7 @@ export function HqView({
                         <div className="font-medium">{p.flavour}</div>
                         <div className="text-[11px] text-gray-400">{p.sku}</div>
                       </div>
-                      {p.unavailable || range === "Classic Range" ? (
+                      {p.unavailable || !canOrder(p) ? (
                         <span className="text-[11px] font-semibold text-red-500 text-right w-20">
                           Not available to order
                         </span>

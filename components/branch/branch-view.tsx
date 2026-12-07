@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AlertTriangle, Bell, CheckCircle2, ClipboardList, MessageCircle, Package, PenTool, Send, Trophy, Truck } from "lucide-react";
-import { AMBER, GREEN, GREEN_DARK, RANGES, RANGE_COLORS, RANGE_TINT, RUBIS_LOGO } from "@/lib/brand";
+import { AMBER, GREEN, GREEN_DARK, RANGES, RANGE_COLORS, RANGE_TINT, RUBIS_LOGO, canOrder } from "@/lib/brand";
 import { fmtKES, signingDate } from "@/lib/utils";
 import { Badge, ProductThumb, RangeName } from "../ui";
 import { ToastView, useToast } from "../toast";
@@ -72,7 +72,7 @@ export function BranchManagerView({
   const lpoReady = hasStocktake && !lpo.sentRef;
   const orderQty: Record<string, number> = Object.fromEntries(
     orderItems
-      .filter((r) => r.range !== "Classic Range")
+      .filter(canOrder)
       .map((r) => [r.sku, typed[r.sku] ?? (lpoReady ? r.reorder : 0)])
   );
   const lpoUnits = Object.values(orderQty).reduce((sum, n) => sum + n, 0);
@@ -292,7 +292,7 @@ export function BranchManagerView({
                                   {r.sku} · on hand {r.current}
                                 </div>
                               </div>
-                              {range === "Classic Range" ? (
+                              {!canOrder(r) ? (
                                 <span className="text-[11px] font-semibold text-red-500 text-right w-20">
                                   Not available to order
                                 </span>

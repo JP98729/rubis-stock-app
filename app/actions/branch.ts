@@ -12,7 +12,7 @@ import {
   postSaleOrderMessage,
 } from "@/lib/odoo";
 import { sendManualOrderEmail, sendLpoUploadEmail, sendCourierDispatchEmail, newOrderRef } from "@/lib/email";
-import { NAIROBI_COURIER_NAME, NAIROBI_COURIER_PHONE_WA, KENYA_COUNTIES } from "@/lib/brand";
+import { NAIROBI_COURIER_NAME, NAIROBI_COURIER_PHONE_WA, KENYA_COUNTIES, canOrder } from "@/lib/brand";
 
 export type SimpleResult = { ok: true } | { ok: false; error: string };
 export type PlaceOrderResult =
@@ -144,7 +144,7 @@ export async function addLpoDocument(url: string, filename: string): Promise<Sim
 
   const products = await getProducts();
   const stock = await getStoreStock(storeId, products);
-  const items = stock.rows.filter((r) => r.reorder > 0 && r.range !== "Classic Range");
+  const items = stock.rows.filter((r) => r.reorder > 0 && canOrder(r));
 
   // Best-effort: mirror the branch's current reorder as a draft Sales Order in Odoo.
   // No-ops silently if Odoo sync isn't configured or this branch has no mapped customer.
@@ -254,7 +254,7 @@ export async function placeManualOrder(
     .map(([sku, qty]) => ({ sku, qty: Math.trunc(Number(qty) || 0), product: bySku.get(sku) }))
     .filter(
       (i): i is typeof i & { product: NonNullable<typeof i.product> } =>
-        i.qty > 0 && !!i.product && !i.product.unavailable && i.product.range !== "Classic Range"
+        i.qty > 0 && !!i.product && !i.product.unavailable && canOrder(i.product)
     )
     .map((i) => ({ sku: i.sku, flavour: i.product.flavour, reorder: i.qty }));
 

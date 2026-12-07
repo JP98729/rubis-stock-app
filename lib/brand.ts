@@ -106,3 +106,13 @@ export function courierFeeKES(weightKg: number): number {
   const base = weightKg <= 5 ? 550 : 550 + (weightKg - 5) * 50;
   return Math.round(base * 0.65);
 }
+
+/** Single products that stay on the order lists but can't be ordered for now. They can still be counted. */
+const NOT_ORDERABLE_SKUS = [
+  "RUB/C/MC/60/01", // Cashew Milk Choc
+  "RUB/P/MIXC/60/01", // Peanuts Mix Choc
+];
+
+/** False for the whole Classic Range and for the products listed above. */
+export const canOrder = (p: { sku: string; range: string }) =>
+  p.range !== "Classic Range" && !NOT_ORDERABLE_SKUS.includes(p.sku);
