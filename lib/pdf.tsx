@@ -263,9 +263,7 @@ export async function renderMovementSummaryPdf(
     date: string;
     time: string;
     merchandiser: string;
-    productName: string | null;
-    qty: number;
-    batchCode: string;
+    lines: Array<{ productName: string; qty: number; batchCode: string }>;
     deliveryNote: string;
     deliveryNotePhotoUrl: string | null;
     invoiceNumber: string;
@@ -304,15 +302,17 @@ export async function renderMovementSummaryPdf(
               </View>
             </View>
           ) : (
-            <Text style={styles.summaryValue}>
-              {entry.qty} × {entry.productName || "Unknown"}
-            </Text>
+            entry.lines.map((l, i) => (
+              <Text key={i} style={styles.summaryValue}>
+                {l.qty} × {l.productName}
+                {l.batchCode ? ` — batch ${l.batchCode}` : ""}
+              </Text>
+            ))
           )}
         </View>
 
         <DetailRow label="Date" value={entry.time ? `${entry.date} at ${entry.time}` : entry.date} />
         {entry.merchandiser ? <DetailRow label="Logged by" value={entry.merchandiser} /> : null}
-        {!isDelivery && entry.batchCode ? <DetailRow label="Batch code" value={entry.batchCode} /> : null}
         {isDelivery && entry.receivedBy ? <DetailRow label="Received by" value={entry.receivedBy} /> : null}
 
         {entry.notes ? <Text style={[styles.notes, { marginTop: 10 }]}>Notes: {entry.notes}</Text> : null}

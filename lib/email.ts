@@ -336,9 +336,7 @@ export async function sendMovementSummaryEmail(
     date: string;
     time: string;
     merchandiser: string;
-    productName: string | null;
-    qty: number;
-    batchCode: string;
+    lines: Array<{ productName: string; qty: number; batchCode: string }>;
     deliveryNote: string;
     deliveryNotePhotoUrl: string | null;
     invoiceNumber: string;
@@ -361,9 +359,7 @@ export async function sendMovementSummaryEmail(
     `Type: ${typeLabel}`,
     `Date: ${entry.date}${entry.time ? ` at ${entry.time}` : ""}`,
     entry.merchandiser ? `Logged by: ${entry.merchandiser}` : "",
-    !isDelivery ? `Product: ${entry.productName || "Unknown"}` : "",
-    !isDelivery ? `Quantity: ${entry.qty}` : "",
-    !isDelivery && entry.batchCode ? `Batch code: ${entry.batchCode}` : "",
+    ...entry.lines.map((l) => `${l.qty} x ${l.productName}${l.batchCode ? ` (batch ${l.batchCode})` : ""}`),
     isDelivery ? `Delivery note nr: ${entry.deliveryNote}` : "",
     isDelivery ? `Invoice nr: ${entry.invoiceNumber}` : "",
     isDelivery && entry.receivedBy ? `Received by: ${entry.receivedBy}` : "",
@@ -389,12 +385,18 @@ export async function sendMovementSummaryEmail(
            </td>
          </tr>
        </table>`
-    : `<div style="font-size:20px;font-weight:700;color:${INK};">${entry.qty} × ${esc(entry.productName || "Unknown")}</div>`;
+    : entry.lines
+        .map(
+          (l) =>
+            `<div style="font-size:18px;font-weight:700;color:${INK};padding:3px 0;">${l.qty} × ${esc(l.productName)}${
+              l.batchCode ? ` <span style="font-size:12px;font-weight:400;color:${MUTED};">batch ${esc(l.batchCode)}</span>` : ""
+            }</div>`
+        )
+        .join("");
 
   const detailRows = [
     { label: "Date", value: `${esc(entry.date)}${entry.time ? ` at ${esc(entry.time)}` : ""}` },
     entry.merchandiser ? { label: "Logged by", value: esc(entry.merchandiser) } : null,
-    !isDelivery && entry.batchCode ? { label: "Batch code", value: esc(entry.batchCode) } : null,
     isDelivery && entry.receivedBy ? { label: "Received by", value: esc(entry.receivedBy) } : null,
   ].filter((r): r is { label: string; value: string } => !!r);
 

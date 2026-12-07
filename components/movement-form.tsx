@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import type { MovementType } from "@prisma/client";
 import { GREEN, GREEN_DARK, RANGES, rangeLabel } from "@/lib/brand";
-import { ProductThumb } from "./ui";
+import { ProductThumb, QtyStepper } from "./ui";
 import { PlacementPhotoCapture } from "./photo";
 import { SignaturePad } from "./signature-pad";
 import { submitMovement } from "@/app/actions/movement";
@@ -56,14 +56,13 @@ export function MovementForm({
   const availableProducts = products.filter((p) => !p.unavailable);
   const [merchandiser, setMerchandiser] = useState(defaultName || "");
   const [type, setType] = useState<MovementType>("DELIVERY");
-  const [sku, setSku] = useState(availableProducts[0]?.sku ?? "");
-  const [qty, setQty] = useState("1");
+  // Expired/Damaged can list several products; Sale and Return use the first line only.
+  const [lines, setLines] = useState([{ id: 0, sku: availableProducts[0]?.sku ?? "", qty: 1, batchCode: "" }]);
   const [date, setDate] = useState(today);
   const [time, setTime] = useState(() => {
     const now = new Date();
     return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   });
-  const [batchCode, setBatchCode] = useState("");
   const [deliveryNote, setDeliveryNote] = useState("");
   const [deliveryNotePhotoUrl, setDeliveryNotePhotoUrl] = useState<string | null>(null);
   const [invoiceNumber, setInvoiceNumber] = useState("");
@@ -73,26 +72,35 @@ export function MovementForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  const selectedProduct = availableProducts.find((p) => p.sku === sku);
   const typeLabel = TYPES.find((t) => t.key === type)?.label ?? "";
+  const shownLines = type === "DELIVERY" ? [] : type === "EXPIRED_DAMAGED" ? lines : lines.slice(0, 1);
+  const nameOf = (sku: string) => availableProducts.find((p) => p.sku === sku)?.flavour ?? sku;
+  const setLine = (id: number, change: Partial<(typeof lines)[number]>) =>
+    setLines((all) => all.map((l) => (l.id === id ? { ...l, ...change } : l)));
+  const addLine = () =>
+    setLines((all) => [
+      ...all,
+      { id: all[all.length - 1].id + 1, sku: availableProducts[0]?.sku ?? "", qty: 1, batchCode: "" },
+    ]);
 
   async function handleSubmit() {
     setError("");
     if (!embedded && !merchandiser.trim()) return setError("Enter your name before submitting.");
     if (type === "DELIVERY" && !deliveryNote.trim()) return setError("Enter the delivery note nr before submitting.");
     if (type === "DELIVERY" && !invoiceNumber.trim()) return setError("Enter the invoice nr before submitting.");
-    if (type === "EXPIRED_DAMAGED" && !batchCode.trim()) return setError("Enter the batch code before submitting.");
+    const noQty = shownLines.find((l) => l.qty < 1);
+    if (noQty) return setError(`Enter the quantity of ${nameOf(noQty.sku)} before submitting.`);
+    const noBatch = type === "EXPIRED_DAMAGED" && shownLines.find((l) => !l.batchCode.trim());
+    if (noBatch) return setError(`Enter the batch code for ${nameOf(noBatch.sku)} before submitting.`);
     if (!signature) return setError("Please sign before submitting.");
     setSubmitting(true);
     const res = await submitMovement({
       storeId: store.id,
-      sku,
       type,
-      qty: Number(qty),
+      lines: shownLines.map(({ sku, qty, batchCode }) => ({ sku, qty, batchCode })),
       date,
       time,
       merchandiser: embedded ? "" : merchandiser.trim(),
-      batchCode,
       deliveryNote: type === "DELIVERY" ? deliveryNote : "",
       deliveryNotePhotoUrl: type === "DELIVERY" ? deliveryNotePhotoUrl : null,
       invoiceNumber: type === "DELIVERY" ? invoiceNumber : "",
@@ -105,7 +113,7 @@ export function MovementForm({
       setError(res.error);
       return;
     }
-    onSaved(`${typeLabel} logged`);
+    onSaved(`${typeLabel} logged${shownLines.length > 1 ? ` — ${shownLines.length} products` : ""}`);
     onBack();
   }
 
@@ -184,50 +192,88 @@ export function MovementForm({
           ))}
         </div>
         <div className="text-[11px] text-gray-400 -mt-1">{TYPES.find((t) => t.key === type)?.desc}</div>
-        {type !== "DELIVERY" && (
-          <label className="flex flex-col gap-1">
-            <span className="text-[11px] text-gray-500 font-medium">Product</span>
-            <select
-              value={sku}
-              onChange={(e) => setSku(e.target.value)}
-              className="border border-gray-300 rounded-lg px-3 py-2 text-sm"
+        {shownLines.map((line, index) => {
+          const product = availableProducts.find((p) => p.sku === line.sku);
+          const many = type === "EXPIRED_DAMAGED";
+          return (
+            <div
+              key={line.id}
+              className={`flex flex-col gap-3 ${many ? "rounded-lg border border-red-100 p-3" : ""}`}
             >
-              {RANGES.map((r) => (
-                <optgroup key={r} label={rangeLabel(r)}>
-                  {availableProducts
-                    .filter((p) => p.range === r)
-                    .map((p) => (
-                      <option key={p.sku} value={p.sku}>
-                        {p.flavour}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
-            {selectedProduct && (
-              <div className="flex items-center gap-2 mt-1">
-                <ProductThumb product={selectedProduct} size={24} />
-                <span className="text-[11px] text-gray-400">
-                  SKU {selectedProduct.sku}
-                  {selectedProduct.barcode ? ` · Barcode ${selectedProduct.barcode}` : ""}
-                </span>
+              {shownLines.length > 1 && (
+                <div className="flex items-center justify-between -mb-1">
+                  <span className="text-xs font-bold text-red-600">Product {index + 1}</span>
+                  <button
+                    type="button"
+                    onClick={() => setLines((all) => all.filter((l) => l.id !== line.id))}
+                    className="text-[11px] text-gray-500 underline"
+                  >
+                    Remove
+                  </button>
+                </div>
+              )}
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] text-gray-500 font-medium">Product</span>
+                <select
+                  value={line.sku}
+                  onChange={(e) => setLine(line.id, { sku: e.target.value })}
+                  className="border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                >
+                  {RANGES.map((r) => (
+                    <optgroup key={r} label={rangeLabel(r)}>
+                      {availableProducts
+                        .filter((p) => p.range === r)
+                        .map((p) => (
+                          <option key={p.sku} value={p.sku}>
+                            {p.flavour}
+                          </option>
+                        ))}
+                    </optgroup>
+                  ))}
+                </select>
+                {product && (
+                  <div className="flex items-center gap-2 mt-1">
+                    <ProductThumb product={product} size={24} />
+                    <span className="text-[11px] text-gray-400">
+                      SKU {product.sku}
+                      {product.barcode ? ` · Barcode ${product.barcode}` : ""}
+                    </span>
+                  </div>
+                )}
+              </label>
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] text-gray-500 font-medium">Quantity</span>
+                <QtyStepper
+                  value={line.qty}
+                  onChange={(qty) => setLine(line.id, { qty })}
+                  label={product?.flavour ?? "product"}
+                  color={GREEN_DARK}
+                />
               </div>
-            )}
-          </label>
+              {many && (
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] text-red-500 font-medium">Batch code — required</span>
+                  <input
+                    value={line.batchCode}
+                    onChange={(e) => setLine(line.id, { batchCode: e.target.value })}
+                    placeholder="e.g. L-240813-C"
+                    className="border border-red-200 bg-red-50 rounded-lg px-3 py-2 text-sm"
+                  />
+                </label>
+              )}
+            </div>
+          );
+        })}
+        {type === "EXPIRED_DAMAGED" && (
+          <button
+            type="button"
+            onClick={addLine}
+            className="w-full py-2.5 rounded-lg border border-dashed border-red-300 text-sm font-bold text-red-600"
+          >
+            + Add another product
+          </button>
         )}
         <div className="flex gap-2">
-          {type !== "DELIVERY" && (
-            <label className="flex flex-col gap-1 flex-1">
-              <span className="text-[11px] text-gray-500 font-medium">Quantity</span>
-              <input
-                type="number"
-                min="1"
-                value={qty}
-                onChange={(e) => setQty(e.target.value)}
-                className="border border-gray-300 rounded-lg px-3 py-2 text-sm"
-              />
-            </label>
-          )}
           <label className="flex flex-col gap-1 flex-1">
             <span className="text-[11px] text-gray-500 font-medium">Date</span>
             <input
@@ -247,17 +293,6 @@ export function MovementForm({
             className="border border-gray-300 rounded-lg px-3 py-2 text-sm"
           />
         </label>
-        {type === "EXPIRED_DAMAGED" && (
-          <label className="flex flex-col gap-1">
-            <span className="text-[11px] text-red-500 font-medium">Batch code — required</span>
-            <input
-              value={batchCode}
-              onChange={(e) => setBatchCode(e.target.value)}
-              placeholder="e.g. L-240813-C"
-              className="border border-red-200 bg-red-50 rounded-lg px-3 py-2 text-sm"
-            />
-          </label>
-        )}
         {type === "DELIVERY" && (
           <div className="flex gap-2">
             <label className="flex flex-col gap-1 flex-1">
@@ -337,7 +372,7 @@ export function MovementForm({
         className="w-full py-3 rounded-xl text-white font-bold text-sm mb-6 disabled:opacity-60"
         style={{ background: GREEN }}
       >
-        {submitting ? "Saving…" : `Log ${typeLabel}`}
+        {submitting ? "Saving…" : `Log ${typeLabel}${shownLines.length > 1 ? ` (${shownLines.length} products)` : ""}`}
       </button>
     </div>
   );

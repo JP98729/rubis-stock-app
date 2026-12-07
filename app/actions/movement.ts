@@ -9,13 +9,13 @@ import type { MovementType } from "@prisma/client";
 
 export type MovementInput = {
   storeId: number;
-  sku: string; // ignored for DELIVERY — logged as paperwork only, no product
   type: MovementType;
-  qty: number;
+  /** The products being logged. Empty for DELIVERY (paperwork only); only
+   *  EXPIRED_DAMAGED may send more than one in a single submission. */
+  lines: Array<{ sku: string; qty: number; batchCode: string }>;
   date: string;
   time: string;
   merchandiser: string;
-  batchCode: string;
   deliveryNote: string;
   deliveryNotePhotoUrl: string | null;
   invoiceNumber: string;
@@ -55,10 +55,6 @@ export async function submitMovement(input: MovementInput): Promise<SubmitResult
     return { ok: false, error: "Enter the invoice nr before submitting." };
   }
 
-  if (input.type === "EXPIRED_DAMAGED" && !(input.batchCode || "").trim()) {
-    return { ok: false, error: "Enter the batch code before submitting." };
-  }
-
   const store = await prisma.store.findUnique({
     where: { id: input.storeId },
     select: { id: true, name: true, county: true, type: true },
@@ -66,47 +62,56 @@ export async function submitMovement(input: MovementInput): Promise<SubmitResult
   if (!store) return { ok: false, error: "That branch no longer exists." };
 
   // Delivery is logged as paperwork only — no product/quantity to validate.
-  let qty = 0;
-  let productName: string | null = null;
+  const lines: Array<{ sku: string; productName: string; qty: number; batchCode: string }> = [];
   if (input.type !== "DELIVERY") {
-    qty = Math.trunc(Number(input.qty) || 0);
-    if (qty < 1) return { ok: false, error: "Quantity must be at least 1." };
-    const product = await prisma.product.findUnique({
-      where: { sku: input.sku },
-      select: { sku: true, flavour: true, unavailable: true },
-    });
-    if (!product) return { ok: false, error: "Unknown product." };
-    if (product.unavailable) return { ok: false, error: "This product is not currently made — it can't be logged." };
-    productName = product.flavour;
+    const wanted = input.lines ?? [];
+    const max = input.type === "EXPIRED_DAMAGED" ? 50 : 1;
+    if (wanted.length < 1 || wanted.length > max) return { ok: false, error: "Choose the product before submitting." };
+    for (const line of wanted) {
+      const product = await prisma.product.findUnique({
+        where: { sku: line.sku },
+        select: { sku: true, flavour: true, unavailable: true },
+      });
+      if (!product) return { ok: false, error: "Unknown product." };
+      if (product.unavailable) return { ok: false, error: "This product is not currently made — it can't be logged." };
+      const qty = Math.trunc(Number(line.qty) || 0);
+      if (qty < 1) return { ok: false, error: `Quantity of ${product.flavour} must be at least 1.` };
+      const batchCode = (line.batchCode || "").trim();
+      if (input.type === "EXPIRED_DAMAGED" && !batchCode) {
+        return { ok: false, error: `Enter the batch code for ${product.flavour} before submitting.` };
+      }
+      lines.push({ sku: product.sku, productName: product.flavour, qty, batchCode });
+    }
   }
 
-  await prisma.movement.create({
-    data: {
-      storeId: input.storeId,
-      sku: input.type === "DELIVERY" ? null : input.sku,
-      type: input.type,
-      qty,
-      date: input.date,
-      time: (input.time || "").trim(),
-      merchandiser: (input.merchandiser || "").trim(),
-      batchCode: (input.batchCode || "").trim(),
-      deliveryNote: input.type === "DELIVERY" ? (input.deliveryNote || "").trim() : "",
-      deliveryNotePhotoUrl: input.type === "DELIVERY" ? input.deliveryNotePhotoUrl : null,
-      invoiceNumber: input.type === "DELIVERY" ? (input.invoiceNumber || "").trim() : "",
-      receivedBy: input.type === "DELIVERY" ? (input.receivedBy || "").trim() : "",
-      notes: (input.notes || "").trim(),
-      signatureUrl: input.signatureUrl || "",
-    },
-  });
+  const shared = {
+    storeId: input.storeId,
+    type: input.type,
+    date: input.date,
+    time: (input.time || "").trim(),
+    merchandiser: (input.merchandiser || "").trim(),
+    deliveryNote: input.type === "DELIVERY" ? (input.deliveryNote || "").trim() : "",
+    deliveryNotePhotoUrl: input.type === "DELIVERY" ? input.deliveryNotePhotoUrl : null,
+    invoiceNumber: input.type === "DELIVERY" ? (input.invoiceNumber || "").trim() : "",
+    receivedBy: input.type === "DELIVERY" ? (input.receivedBy || "").trim() : "",
+    notes: (input.notes || "").trim(),
+    signatureUrl: input.signatureUrl || "",
+  };
+  // One record per product, all saved together or not at all.
+  await prisma.$transaction(
+    input.type === "DELIVERY"
+      ? [prisma.movement.create({ data: { ...shared, sku: null, qty: 0 } })]
+      : lines.map((l) =>
+          prisma.movement.create({ data: { ...shared, sku: l.sku, qty: l.qty, batchCode: l.batchCode } })
+        )
+  );
 
   await sendMovementSummaryEmail(store, {
     type: input.type,
     date: input.date,
     time: (input.time || "").trim(),
     merchandiser: (input.merchandiser || "").trim(),
-    productName,
-    qty,
-    batchCode: (input.batchCode || "").trim(),
+    lines,
     deliveryNote: (input.deliveryNote || "").trim(),
     deliveryNotePhotoUrl: input.type === "DELIVERY" ? input.deliveryNotePhotoUrl : null,
     invoiceNumber: (input.invoiceNumber || "").trim(),
