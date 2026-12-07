@@ -98,7 +98,7 @@ function validate(input: StocktakeInput): string | null {
   if (!input.signatureUrl) return "Please sign before submitting.";
 
   const missingBatch = input.items.find((i) => (i.expired > 0 || i.damaged > 0) && !i.batchCode.trim());
-  if (missingBatch) return `Enter the batch code for ${missingBatch.sku} (expired/damaged units) before submitting.`;
+  if (missingBatch) return `Enter the batch code for ${missingBatch.sku} (expired units) before submitting.`;
 
   return null;
 }

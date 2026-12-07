@@ -134,7 +134,7 @@ export function StocktakeForm({
       (p) => (items[p.sku].expired > 0 || items[p.sku].damaged > 0) && !items[p.sku].batchCode.trim()
     );
     if (missingBatchProduct) {
-      return setError(`Enter the batch code for ${missingBatchProduct.flavour} (expired/damaged units) before submitting.`);
+      return setError(`Enter the batch code for ${missingBatchProduct.flavour} (expired units) before submitting.`);
     }
 
     setSubmitting(true);
@@ -452,18 +452,11 @@ export function StocktakeForm({
                         danger={items[p.sku].expired > 0}
                         disabled={p.unavailable}
                       />
-                      <NumField
-                        label="Damaged"
-                        value={items[p.sku].damaged}
-                        onChange={(v) => upd(p.sku, "damaged", v)}
-                        danger={items[p.sku].damaged > 0}
-                        disabled={p.unavailable}
-                      />
                     </div>
                     {(items[p.sku].expired > 0 || items[p.sku].damaged > 0) && (
                       <label className="flex flex-col gap-1 mt-2">
                         <span className="text-[11px] text-red-500 font-medium">
-                          Batch code (for the expired/damaged units) — required
+                          Batch code (for the expired units) — required
                         </span>
                         <input
                           value={items[p.sku].batchCode}
@@ -477,7 +470,7 @@ export function StocktakeForm({
                       <div className="flex items-start gap-1.5 mt-2 text-[11px] text-red-500">
                         <MapPin size={13} className="shrink-0 mt-0.5" />
                         <span>
-                          Send expired/damaged returns to: Upper Kabete, Ndumbuini, Kwa Daggy, Kiambu, Nairobi
+                          Send expired returns to: Upper Kabete, Ndumbuini, Kwa Daggy, Kiambu, Nairobi
                         </span>
                       </div>
                     )}
