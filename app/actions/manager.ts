@@ -294,14 +294,16 @@ export async function emailList(
   to: string,
   title: string,
   headers: string[],
-  rows: string[][]
+  rows: string[][],
+  file?: { name: string; headers: string[]; rows: string[][] }
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!(await guard())) return { ok: false, error: "Your session expired — sign in again." };
   const address = to.trim().toLowerCase();
   if (!/^[^@\s,;]+@[^@\s,;]+\.[a-z]{2,}$/.test(address)) return { ok: false, error: "Enter one valid email address." };
-  if (!rows.length || rows.length > 500) return { ok: false, error: "There is nothing in this list." };
+  if (!rows.length) return { ok: false, error: "There is nothing in this list." };
+  if (rows.length > 500 || (file?.rows.length ?? 0) > 5000) return { ok: false, error: "This list is too long to email." };
   try {
-    await sendListEmail(address, title, headers, rows);
+    await sendListEmail(address, title, headers, rows, file);
   } catch (e) {
     return { ok: false, error: "Couldn't send: " + (e instanceof Error ? e.message : String(e)) };
   }

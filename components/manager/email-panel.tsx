@@ -4,16 +4,21 @@ import { useState } from "react";
 import { GREEN } from "@/lib/brand";
 import { emailList } from "@/app/actions/manager";
 
+/** A fuller list sent along as a spreadsheet file, when it is too long for the email itself. */
+export type ListFile = { name: string; headers: string[]; rows: string[][] };
+
 /** "Send this list to ..." row shown under a manager list when Email is pressed. */
 export function EmailPanel({
   title,
   headers,
   rows,
+  file,
   children,
 }: {
   title: string;
   headers: string[];
   rows: string[][];
+  file?: ListFile;
   children?: React.ReactNode;
 }) {
   const [to, setTo] = useState("info@pure-nutritions.com");
@@ -23,7 +28,7 @@ export function EmailPanel({
   async function send() {
     setSending(true);
     setNote("");
-    const res = await emailList(to, title, headers, rows);
+    const res = await emailList(to, title, headers, rows, file);
     setSending(false);
     setNote(res.ok ? "Sent ✓" : res.error);
   }

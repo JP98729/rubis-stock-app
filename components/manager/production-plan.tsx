@@ -1,16 +1,36 @@
 "use client";
 
-import { GREEN_DARK, RANGES, RANGE_COLORS, RANGE_TINT } from "@/lib/brand";
+import { GREEN_DARK, RANGES, RANGE_COLORS, RANGE_TINT, rangeLabel } from "@/lib/brand";
 import { fmtKES } from "@/lib/utils";
 import { KpiCard, RangeName } from "../ui";
 import type { ProductionRow } from "./types";
+import { ListToolbar } from "./list-toolbar";
 
 export function ProductionPlan({ rows }: { rows: ProductionRow[] }) {
   const grandTotalUnits = rows.reduce((s, p) => s + p.totalQty, 0);
   const grandTotalValue = rows.reduce((s, p) => s + p.totalQty * p.price, 0);
 
+  const listRows = RANGES.flatMap((range) =>
+    rows
+      .filter((p) => p.range === range && p.totalQty > 0)
+      .map((p) => [
+        rangeLabel(range),
+        p.flavour,
+        p.sku,
+        String(p.storesNeeding),
+        String(p.totalQty),
+        fmtKES(p.totalQty * p.price),
+      ])
+  );
+  if (listRows.length) listRows.push(["Total", "", "", "", String(grandTotalUnits), fmtKES(grandTotalValue)]);
+
   return (
     <div className="flex flex-col gap-4">
+      <ListToolbar
+        title="Production Plan"
+        headers={["Range", "Flavour", "SKU", "Branches needing", "Units to produce", "Value"]}
+        rows={listRows}
+      />
       <div className="grid grid-cols-2 gap-3">
         <KpiCard label="Total units to produce" value={grandTotalUnits.toLocaleString()} color={GREEN_DARK} />
         <KpiCard label="Total order value" value={fmtKES(grandTotalValue)} />
@@ -31,7 +51,7 @@ export function ProductionPlan({ rows }: { rows: ProductionRow[] }) {
             >
               <RangeName range={range} />
             </div>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto print:overflow-visible">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-gray-400 text-left text-xs">

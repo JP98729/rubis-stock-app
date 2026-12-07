@@ -7,6 +7,7 @@ import { fmtKES } from "@/lib/utils";
 import { Badge } from "../ui";
 import { setApproval } from "@/app/actions/manager";
 import type { StoreOrder } from "./types";
+import { ListToolbar } from "./list-toolbar";
 
 export function OrderSummary({ orders }: { orders: StoreOrder[] }) {
   const [openStore, setOpenStore] = useState<number | null>(null);
@@ -22,12 +23,40 @@ export function OrderSummary({ orders }: { orders: StoreOrder[] }) {
     });
   }
 
+  const statusLabel = (storeId: number) => (statuses[storeId] === "approved" ? "Approved" : "Pending");
+
   return (
+    <div className="flex flex-col gap-4">
+    <ListToolbar
+      title={`Order Summary — ${orders.length} branches need stock`}
+      note={pending && <span className="text-xs font-normal text-gray-400">Saving…</span>}
+      headers={["Branch", "County", "Type", "Status", "Units", "Value"]}
+      rows={orders.map((o) => [
+        o.store.name.trim(),
+        o.store.county,
+        o.store.type,
+        statusLabel(o.store.id),
+        String(o.totalUnits),
+        fmtKES(o.totalValue),
+      ])}
+      file={{
+        name: "order-summary.csv",
+        headers: ["Branch", "County", "Product", "SKU", "Current", "Target", "Reorder Qty", "Value (KES)"],
+        rows: orders.flatMap((o) =>
+          o.rows.map((r) => [
+            o.store.name.trim(),
+            o.store.county,
+            r.flavour,
+            r.sku,
+            String(r.current),
+            String(r.target),
+            String(r.reorder),
+            String(r.reorder * r.price),
+          ])
+        ),
+      }}
+    />
     <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-      <div className="px-4 py-3 border-b border-gray-100 font-semibold text-sm flex items-center justify-between">
-        <span>Order Summary — {orders.length} branches need stock</span>
-        {pending && <span className="text-xs font-normal text-gray-400">Saving…</span>}
-      </div>
       {orders.length === 0 ? (
         <div className="text-sm text-gray-400 py-10 text-center">No open reorders right now.</div>
       ) : (
@@ -67,7 +96,7 @@ export function OrderSummary({ orders }: { orders: StoreOrder[] }) {
                 </button>
                 {isOpen && (
                   <div className="px-4 pb-4">
-                    <div className="overflow-x-auto">
+                    <div className="overflow-x-auto print:overflow-visible">
                       <table className="w-full text-xs">
                         <thead>
                           <tr className="text-gray-400 text-left">
@@ -94,7 +123,7 @@ export function OrderSummary({ orders }: { orders: StoreOrder[] }) {
                       </table>
                     </div>
                     {lpoDocuments.length > 0 && (
-                      <div className="mt-3">
+                      <div className="mt-3 print:hidden">
                         <div className="text-xs font-semibold text-gray-500 mb-1.5">LPO documents</div>
                         <div className="flex flex-col gap-1.5">
                           {lpoDocuments.map((d) => (
@@ -126,7 +155,7 @@ export function OrderSummary({ orders }: { orders: StoreOrder[] }) {
                         </div>
                       </div>
                     )}
-                    <div className="flex gap-2 mt-3">
+                    <div className="flex gap-2 mt-3 print:hidden">
                       <button
                         onClick={() => approve(store.id, "approved")}
                         className="px-3 py-1.5 rounded-lg text-white text-xs font-semibold"
@@ -148,6 +177,7 @@ export function OrderSummary({ orders }: { orders: StoreOrder[] }) {
           })}
         </div>
       )}
+    </div>
     </div>
   );
 }

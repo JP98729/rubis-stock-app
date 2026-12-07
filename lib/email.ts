@@ -1048,8 +1048,20 @@ export async function sendStocktakeReminderEmails(
   return { sent, failed: emails.length - sent };
 }
 
+/** Spreadsheet file for Excel. A leading =, +, - or @ is quoted so it isn't run as a formula. */
+function toCsv(headers: string[], rows: string[][]): string {
+  const cell = (v: string) => `"${(/^[=+\-@]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
+  return "\uFEFF" + [headers, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
+}
+
 /** A list from the manager's screen, sent as a table. Throws if rejected. */
-export async function sendListEmail(to: string, title: string, headers: string[], rows: string[][]): Promise<void> {
+export async function sendListEmail(
+  to: string,
+  title: string,
+  headers: string[],
+  rows: string[][],
+  file?: { name: string; headers: string[]; rows: string[][] }
+): Promise<void> {
   if (!process.env.RESEND_API_KEY) throw new Error("Email isn't set up on the server.");
 
   const subject = `${title} — ${signingDate()}`;
@@ -1066,6 +1078,16 @@ export async function sendListEmail(to: string, title: string, headers: string[]
 
   const { Resend } = await import("resend");
   const resend = new Resend(process.env.RESEND_API_KEY);
-  const { error } = await resend.emails.send({ from: FROM_EMAIL, to, replyTo: NOTIFY_EMAIL, subject, html, text });
+  const { error } = await resend.emails.send({
+    from: FROM_EMAIL,
+    to,
+    replyTo: NOTIFY_EMAIL,
+    subject,
+    html,
+    text,
+    attachments: file
+      ? [{ filename: file.name, content: Buffer.from(toCsv(file.headers, file.rows)), contentType: "text/csv" }]
+      : undefined,
+  });
   if (error) throw new Error(error.message || "The email was rejected.");
 }
