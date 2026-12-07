@@ -115,6 +115,16 @@ export function YesNoQuestion({
   );
 }
 
+/** Pack pictures (public/products) for the flavours that have one; the rest show a coloured letter. */
+const GOURMET_PHOTOS: Record<string, string> = {
+  "Peanuts Caramel": "gourmet-caramel.jpg",
+  "Peanuts Chili": "gourmet-chilli.jpg",
+  "Peanuts Sesame": "gourmet-sesame-seeds.jpg",
+  "Peanuts Coconut": "gourmet-coconut.jpg",
+  "Peanuts Cinnamon": "gourmet-cinnamon.jpg",
+  "Peanuts Sea Salt": "gourmet-sea-salt.jpg",
+};
+
 /** Small colored initial "photo" placeholder per product, since no real product photography is loaded yet. */
 export function ProductThumb({
   product,
@@ -124,6 +134,21 @@ export function ProductThumb({
   size?: number;
 }) {
   const c = RANGE_COLORS[product.range];
+  const photo = product.range === "Gourmet Range" ? GOURMET_PHOTOS[product.flavour.trim()] : undefined;
+  if (photo) {
+    // Packs are taller than they are wide, so give the picture the extra height.
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={`/products/${photo}`}
+        alt={`${product.flavour} pack`}
+        title={product.flavour}
+        loading="lazy"
+        className="object-contain shrink-0"
+        style={{ width: size, height: Math.round(size * 1.5) }}
+      />
+    );
+  }
   return (
     <div
       className="rounded-lg flex items-center justify-center font-bold text-white shrink-0"
