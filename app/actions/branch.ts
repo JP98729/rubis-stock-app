@@ -281,6 +281,7 @@ export async function placeManualOrder(
   );
 
   let pdfBuffer: Buffer | null = null;
+  let orderSent = false;
   try {
     pdfBuffer = await sendManualOrderEmail(
       store,
@@ -293,11 +294,14 @@ export async function placeManualOrder(
       orderRef,
       courierLink
     );
+    orderSent = true;
     if (courierLink) {
       await sendCourierDispatchEmail(store, orderRef, shippingWeightKg, courierLink);
     }
     await notifyNairobiCourierInOdoo(order?.id ?? null, store.name, store.county, courierLink);
   } catch (e) {
+    // An order that never went out must not count as "already sent" for this stock count.
+    if (!orderSent) await prisma.courierDispatch.deleteMany({ where: { orderRef, storeId } }).catch(() => {});
     return {
       ok: false,
       error: "Couldn't send your order — try again, or upload your signed LPO instead. (" +

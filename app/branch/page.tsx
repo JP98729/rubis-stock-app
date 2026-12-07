@@ -2,6 +2,7 @@ import { TopBar } from "@/components/top-bar";
 import { BranchLogin } from "@/components/login-forms";
 import { BranchManagerView } from "@/components/branch/branch-view";
 import { requireRole } from "@/lib/session";
+import { prisma } from "@/lib/prisma";
 import {
   ensureMonthEndReminder,
   getLeaderboard,
@@ -42,6 +43,30 @@ export default async function BranchPage() {
     getLpoDocuments(store.id),
   ]);
 
+  // The LPO is filled in from the latest stock count. Once an order has gone out after
+  // that count, it isn't filled in again, so the same count can't be ordered twice.
+  const [lastCount, lastOrder] = await Promise.all([
+    prisma.stocktake.findFirst({
+      where: { storeId: store.id },
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+      select: { id: true, createdAt: true },
+    }),
+    prisma.courierDispatch.findFirst({
+      where: { storeId: store.id },
+      orderBy: { createdAt: "desc" },
+      select: { orderRef: true, createdAt: true, status: true },
+    }),
+  ]);
+  const sentForCount = !!lastCount && !!lastOrder && lastOrder.createdAt >= lastCount.createdAt;
+  const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+  const stillOnTheWay =
+    !sentForCount && !!lastOrder && lastOrder.status !== "delivered" && lastOrder.createdAt >= fourteenDaysAgo;
+  const lpo = {
+    countKey: lastCount?.id.toString() ?? "none",
+    sentRef: sentForCount ? lastOrder!.orderRef : null,
+    openRef: stillOnTheWay ? lastOrder!.orderRef : null,
+  };
+
   const myRank = leaderboard.findIndex((r) => r.store.id === store.id);
   const today = todayStr();
   const needsMonthEndCount = isLastDayOfMonth() && stock.lastStocktakeDate !== today;
@@ -57,6 +82,7 @@ export default async function BranchPage() {
         today={today}
         orderItems={stock.rows.filter((r) => r.reorder > 0)}
         hasStocktake={stock.hasStocktake}
+        lpo={lpo}
         needsMonthEndCount={needsMonthEndCount}
         approvalStatus={store.approvalStatus}
         leaderboard={leaderboard}

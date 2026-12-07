@@ -36,7 +36,7 @@ export function rangeLabel(range: string): string {
   const subtitle = RANGE_SUBTITLE[range];
   return subtitle ? `${range} (${subtitle})` : range;
 }
-export const MIN_STOCK = 6; // every branch must hold at least this many units of every SKU, regardless of target
+export const MIN_STOCK = 12; // every branch must hold at least this many units of every SKU, regardless of target
 
 /** All 47 official Kenya counties, alphabetical — used for the branch's county picker. */
 export const KENYA_COUNTIES = [

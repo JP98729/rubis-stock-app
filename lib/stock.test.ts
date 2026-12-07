@@ -19,10 +19,10 @@ describe("computeStoreStock", () => {
   });
 
   it("floors the effective target at MIN_STOCK even when the manager set a lower target", () => {
-    // B's target is 4, below the 6-unit floor.
+    // B's target is 4, below the 12-unit floor.
     const res = computeStoreStock(products, [], []);
     expect(row(res, "B").target).toBe(4);
-    expect(row(res, "B").reorder).toBe(6);
+    expect(row(res, "B").reorder).toBe(12);
   });
 
   it("never reorders a product that isn't currently made", () => {
@@ -47,7 +47,7 @@ describe("computeStoreStock", () => {
     expect(row(res, "A").current).toBe(8);
     expect(row(res, "A").reorder).toBe(4);
     expect(row(res, "A").expired).toBe(1);
-    expect(row(res, "A").belowMinimum).toBe(false);
+    expect(row(res, "A").belowMinimum).toBe(true);
   });
 
   it("prefers the newest visit date, breaking ties on createdAt", () => {

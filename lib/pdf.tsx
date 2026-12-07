@@ -364,14 +364,15 @@ export async function renderOrderSummaryPdf(
       <Page size="A4" style={styles.page}>
         <LogoRow />
         <View style={[styles.headerBand, { backgroundColor: GREEN_DARK }]}>
-          <Text style={styles.headerType}>ORDER PLACED</Text>
+          <Text style={styles.headerType}>LOCAL PURCHASE ORDER (LPO)</Text>
           <Text style={styles.headerStore}>{store.name.trim()}</Text>
           <Text style={styles.headerSub}>
             {store.county} · {store.type}
           </Text>
         </View>
 
-        <DetailRow label="Order reference" value={orderRef} />
+        <DetailRow label="LPO number" value={orderRef} />
+        <DetailRow label="Date" value={new Date().toISOString().slice(0, 10)} />
         <DetailRow label="Placed by" value={placedByName} />
         <DetailRow label="Function" value={placedByFunction} />
         {deliveryAddress ? <DetailRow label="Delivery address" value={deliveryAddress} /> : null}

@@ -26,6 +26,7 @@ export function BranchManagerView({
   today,
   orderItems,
   hasStocktake,
+  lpo,
   needsMonthEndCount,
   approvalStatus,
   leaderboard,
@@ -43,6 +44,8 @@ export function BranchManagerView({
   today: string;
   orderItems: StockRow[];
   hasStocktake: boolean;
+  /** Which stock count the LPO belongs to, and whether it has already been sent. */
+  lpo: { countKey: string; sentRef: string | null; openRef: string | null };
   needsMonthEndCount: boolean;
   approvalStatus: string;
   leaderboard: SpotlightRow[];
@@ -61,19 +64,34 @@ export function BranchManagerView({
   const [orderBusy, setOrderBusy] = useState(false);
   const [orderError, setOrderError] = useState("");
   const [orderConfirmed, setOrderConfirmed] = useState(false);
-  // Starts every box at 0, not the suggested reorder quantity — the manager types
-  // in exactly what they want for each product instead of editing a pre-filled guess.
-  const [orderQty, setOrderQty] = useState<Record<string, number>>(() =>
-    Object.fromEntries(orderItems.map((r) => [r.sku, 0]))
+  // The LPO is filled in by the system: each box starts at what's missing after the
+  // latest stock count, and the manager can still change it before signing. Typed
+  // changes and the "already sent" lock both belong to that one count.
+  const [edits, setEdits] = useState<{ key: string; qty: Record<string, number> }>({ key: lpo.countKey, qty: {} });
+  const typed = edits.key === lpo.countKey ? edits.qty : {};
+  const lpoReady = hasStocktake && !lpo.sentRef;
+  const orderQty: Record<string, number> = Object.fromEntries(
+    orderItems
+      .filter((r) => r.range !== "Classic Range")
+      .map((r) => [r.sku, typed[r.sku] ?? (lpoReady ? r.reorder : 0)])
   );
+  const lpoUnits = Object.values(orderQty).reduce((sum, n) => sum + n, 0);
   // Once a manager uses one order method, hide the other — placing an order both
   // ways would send Pure Nutrition two orders for the same reorder. Session-only:
   // resets on reload, matching what was asked for (not a persisted lock).
-  const [orderMethodUsed, setOrderMethodUsed] = useState<"order" | "lpo" | null>(null);
+  const [used, setUsed] = useState<{ key: string; method: "order" | "lpo" } | null>(null);
+  const orderMethodUsed = used?.key === lpo.countKey ? used.method : null;
+  const setOrderMethodUsed = (method: "order" | "lpo") => setUsed({ key: lpo.countKey, method });
   const [orderSignature, setOrderSignature] = useState<string | null>(null);
   const [orderName, setOrderName] = useState(store.managerName || "");
   const [orderFunction, setOrderFunction] = useState("");
   const [orderEmail, setOrderEmail] = useState("");
+
+  // The signature box comes back empty after leaving the tab, so forget the old one.
+  function goTab(next: Tab) {
+    if (next !== tab) setOrderSignature(null);
+    setTab(next);
+  }
 
   async function handlePlaceOrder() {
     if (!orderName.trim()) {
@@ -175,7 +193,7 @@ export function BranchManagerView({
           <button
             key={t.key}
             type="button"
-            onClick={() => setTab(t.key)}
+            onClick={() => goTab(t.key)}
             className={`relative flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap ${
               tab === t.key ? "text-white" : "bg-white text-gray-500 border border-gray-200"
             }`}
@@ -196,7 +214,7 @@ export function BranchManagerView({
           <div className="flex flex-col gap-4">
             {needsMonthEndCount && (
               <button
-                onClick={() => setTab("stocktake")}
+                onClick={() => goTab("stocktake")}
                 className="rounded-xl px-4 py-3 flex items-center gap-3 text-left"
                 style={{ background: "#FEF6F5", border: "1px solid #F5C4BE" }}
               >
@@ -223,11 +241,29 @@ export function BranchManagerView({
             </div>
             <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
               <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
-                <span className="font-semibold text-sm">Reorder needed</span>
+                <span className="font-semibold text-sm">
+                  {lpo.sentRef ? "LPO sent" : lpoReady && lpoUnits > 0 ? "Your LPO is ready" : "Reorder needed"}
+                </span>
                 <Badge color={approvalStatus === "approved" ? GREEN_DARK : AMBER}>
                   {approvalStatus === "approved" ? "Approved" : "Pending approval"}
                 </Badge>
               </div>
+              {lpo.sentRef ? (
+                <div className="px-4 py-3 text-xs bg-gray-50 border-b border-gray-100 text-gray-600">
+                  LPO {lpo.sentRef} was already sent for your last stock count. Do a new stock count to make the
+                  next one.
+                </div>
+              ) : lpoReady && lpoUnits > 0 ? (
+                <div className="px-4 py-3 text-xs border-b border-gray-100" style={{ background: "#F3F6E8", color: GREEN_DARK }}>
+                  Filled in from your last stock count. Check the numbers, sign below and send.
+                </div>
+              ) : null}
+              {lpo.openRef && (
+                <div className="px-4 py-3 text-xs text-amber-700 bg-amber-50 border-b border-amber-100">
+                  Order {lpo.openRef} has not been marked as delivered yet. Check before you order the same products
+                  again.
+                </div>
+              )}
               {orderItems.length === 0 ? (
                 <div className="text-sm text-gray-400 py-8 text-center">
                   No reorder needed right now — you&apos;re fully stocked.
@@ -267,10 +303,10 @@ export function BranchManagerView({
                                   inputMode="numeric"
                                   value={orderQty[r.sku] ?? 0}
                                   onChange={(e) =>
-                                    setOrderQty((prev) => ({
-                                      ...prev,
-                                      [r.sku]: Math.max(0, Math.trunc(Number(e.target.value) || 0)),
-                                    }))
+                                    setEdits({
+                                      key: lpo.countKey,
+                                      qty: { ...typed, [r.sku]: Math.max(0, Math.trunc(Number(e.target.value) || 0)) },
+                                    })
                                   }
                                   className="w-16 text-center font-semibold border border-gray-300 rounded-lg px-2 py-1.5 text-sm"
                                   style={{ color: AMBER }}
@@ -360,7 +396,7 @@ export function BranchManagerView({
                         : GREEN,
                   }}
                 >
-                  <Send size={16} /> {orderBusy ? "Sending…" : "Place Order"}
+                  <Send size={16} /> {orderBusy ? "Sending…" : "Sign & Send LPO"}
                 </button>
                 {orderError && <div className="text-xs text-red-600">{orderError}</div>}
                 {orderConfirmed && (
@@ -369,11 +405,11 @@ export function BranchManagerView({
                     style={{ background: "#F3F6E8", color: GREEN_DARK }}
                   >
                     <CheckCircle2 size={16} className="shrink-0" />
-                    Order sent to Pure Nutrition!
+                    LPO sent to Pure Nutrition!
                   </div>
                 )}
                 {orderMethodUsed !== "order" && (
-                  <div className="text-center text-[11px] text-gray-400">— or upload your signed LPO below —</div>
+                  <div className="text-center text-[11px] text-gray-400">— or upload your own signed LPO below —</div>
                 )}
               </div>
             )}
