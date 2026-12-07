@@ -55,6 +55,10 @@ export async function submitMovement(input: MovementInput): Promise<SubmitResult
     return { ok: false, error: "Enter the invoice nr before submitting." };
   }
 
+  if (input.type === "EXPIRED_DAMAGED" && !(input.batchCode || "").trim()) {
+    return { ok: false, error: "Enter the batch code before submitting." };
+  }
+
   const store = await prisma.store.findUnique({
     where: { id: input.storeId },
     select: { id: true, name: true, county: true, type: true },

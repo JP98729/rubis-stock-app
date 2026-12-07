@@ -81,6 +81,7 @@ export function MovementForm({
     if (!embedded && !merchandiser.trim()) return setError("Enter your name before submitting.");
     if (type === "DELIVERY" && !deliveryNote.trim()) return setError("Enter the delivery note nr before submitting.");
     if (type === "DELIVERY" && !invoiceNumber.trim()) return setError("Enter the invoice nr before submitting.");
+    if (type === "EXPIRED_DAMAGED" && !batchCode.trim()) return setError("Enter the batch code before submitting.");
     if (!signature) return setError("Please sign before submitting.");
     setSubmitting(true);
     const res = await submitMovement({
@@ -248,7 +249,7 @@ export function MovementForm({
         </label>
         {type === "EXPIRED_DAMAGED" && (
           <label className="flex flex-col gap-1">
-            <span className="text-[11px] text-red-500 font-medium">Batch code</span>
+            <span className="text-[11px] text-red-500 font-medium">Batch code — required</span>
             <input
               value={batchCode}
               onChange={(e) => setBatchCode(e.target.value)}
