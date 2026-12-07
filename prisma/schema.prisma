@@ -349,3 +349,9 @@ model MonthlyReward {
   note     String  @default("")
   sent     Boolean @default(false)
 }
+
+/// Small things the manager can change in the app, e.g. the head office email.
+model Setting {
+  key   String @id
+  value String @default("")
+}

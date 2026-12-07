@@ -3,6 +3,7 @@
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { HEAD_OFFICE_EMAIL_KEY } from "@/lib/settings";
 import { requireRole } from "@/lib/session";
 import { genMerchCode, normalizeCode, storeCodeFor } from "@/lib/codes";
 import { renderStocktakeSummaryPdf } from "@/lib/pdf";
@@ -271,4 +272,18 @@ export async function sendStocktakeWhatsApp(stocktakeId: string, phoneOverride?:
   const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 
   return { ok: true, waUrl };
+}
+
+/** The address that receives head office's copy of stock counts and stock control. */
+export async function saveHeadOfficeEmail(email: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!(await guard())) return { ok: false, error: "Your session expired — sign in again." };
+  const value = email.trim().toLowerCase();
+  if (!/^[^@\s,;]+@[^@\s,;]+\.[a-z]{2,}$/.test(value)) return { ok: false, error: "Enter one valid email address." };
+  await prisma.setting.upsert({
+    where: { key: HEAD_OFFICE_EMAIL_KEY },
+    create: { key: HEAD_OFFICE_EMAIL_KEY, value },
+    update: { value },
+  });
+  revalidatePath("/manager");
+  return { ok: true };
 }

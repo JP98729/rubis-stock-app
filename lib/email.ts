@@ -88,7 +88,8 @@ export async function sendStocktakeSummaryEmail(
     }>;
     competitors: Array<{ brand: string; gram: string; description: string; price: number }>;
   },
-  minStock: number
+  minStock: number,
+  to: string = NOTIFY_EMAIL
 ): Promise<Buffer | null> {
   if (!process.env.RESEND_API_KEY) return null;
 
@@ -294,7 +295,7 @@ export async function sendStocktakeSummaryEmail(
     const resend = new Resend(process.env.RESEND_API_KEY);
     const { error } = await resend.emails.send({
       from: FROM_EMAIL,
-      to: NOTIFY_EMAIL,
+      to,
       subject,
       html,
       text,
@@ -343,7 +344,8 @@ export async function sendMovementSummaryEmail(
     receivedBy: string;
     notes: string;
     signatureUrl: string;
-  }
+  },
+  to: string = NOTIFY_EMAIL
 ) {
   if (!process.env.RESEND_API_KEY) return;
 
@@ -473,7 +475,7 @@ export async function sendMovementSummaryEmail(
     }
     const { error } = await resend.emails.send({
       from: FROM_EMAIL,
-      to: NOTIFY_EMAIL,
+      to,
       subject,
       html,
       text,

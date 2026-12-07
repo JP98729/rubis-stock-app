@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { sendMovementSummaryEmail } from "@/lib/email";
+import { getHeadOfficeCopyEmail } from "@/lib/settings";
 import { attachFileToSaleOrder, setSaleOrderReference } from "@/lib/odoo";
 import type { MovementType } from "@prisma/client";
 
@@ -106,7 +107,7 @@ export async function submitMovement(input: MovementInput): Promise<SubmitResult
         )
   );
 
-  await sendMovementSummaryEmail(store, {
+  const summary = {
     type: input.type,
     date: input.date,
     time: (input.time || "").trim(),
@@ -118,7 +119,10 @@ export async function submitMovement(input: MovementInput): Promise<SubmitResult
     receivedBy: (input.receivedBy || "").trim(),
     notes: (input.notes || "").trim(),
     signatureUrl: input.signatureUrl || "",
-  });
+  };
+  await sendMovementSummaryEmail(store, summary);
+  const headOffice = await getHeadOfficeCopyEmail();
+  if (headOffice) await sendMovementSummaryEmail(store, summary, headOffice);
 
   // Best-effort: attach the delivery note straight onto the branch's most recent
   // Odoo Sales Order, so proof of delivery lives on the order it fulfils, and stamp

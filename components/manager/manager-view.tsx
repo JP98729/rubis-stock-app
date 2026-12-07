@@ -44,6 +44,7 @@ export function ManagerView(props: {
   products: ProductDTO[];
   stores: StoreDTO[];
   merchandisers: MerchandiserRow[];
+  headOfficeEmail: string;
 }) {
   const [tab, setTab] = useState<Tab>("dashboard");
   const { toast, showToast } = useToast();
@@ -83,7 +84,12 @@ export function ManagerView(props: {
       {tab === "delivery" && <DeliveryCalendar today={props.today} />}
       {tab === "stores" && <StoresTable rows={props.storeRows} onToast={showToast} />}
       {tab === "products" && <ProductsTable products={props.products} onToast={showToast} />}
-      {tab === "access" && <TeamAccess merchandisers={props.merchandisers} stores={props.stores} onToast={showToast} />}
+      {tab === "access" && <TeamAccess
+        merchandisers={props.merchandisers}
+        stores={props.stores}
+        headOfficeEmail={props.headOfficeEmail}
+        onToast={showToast}
+      />}
     </div>
   );
 }

@@ -11,6 +11,7 @@ import {
   removeMerchandiser,
   setMerchandiserActive,
   updateRoleCode,
+  saveHeadOfficeEmail,
   type DbStatus,
 } from "@/app/actions/manager";
 import { restoreBackup } from "@/app/actions/backup";
@@ -20,10 +21,12 @@ import type { MerchandiserRow } from "./types";
 export function TeamAccess({
   merchandisers,
   stores,
+  headOfficeEmail,
   onToast,
 }: {
   merchandisers: MerchandiserRow[];
   stores: StoreDTO[];
+  headOfficeEmail: string;
   onToast: (msg: string) => void;
 }) {
   const router = useRouter();
@@ -31,6 +34,14 @@ export function TeamAccess({
   const filtered = stores.filter(
     (s) => s.name.toLowerCase().includes(q.toLowerCase()) || s.county.toLowerCase().includes(q.toLowerCase())
   );
+
+  // --- head office email ---
+  const [hoEmail, setHoEmail] = useState(headOfficeEmail);
+  const [hoNote, setHoNote] = useState("");
+  async function saveHoEmail() {
+    const res = await saveHeadOfficeEmail(hoEmail);
+    setHoNote(res.ok ? "Saved ✓" : res.error);
+  }
 
   // --- diagnostics ---
   const [diag, setDiag] = useState<DbStatus | null>(null);
@@ -279,6 +290,35 @@ export function TeamAccess({
           >
             {hqSaved ? "Saved ✓" : "Save Code"}
           </button>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-gray-200 bg-white p-4">
+        <div className="font-semibold text-sm mb-1 flex items-center gap-1.5">
+          <MessageCircle size={15} style={{ color: GREEN_DARK }} /> Rubis Head Office Email
+        </div>
+        <div className="text-xs text-gray-500 mb-3">
+          Receives every stock count and stock control entry. A copy sent to another address leaves out the
+          merchandiser&apos;s ID number, KRA PIN, phone and fee.
+        </div>
+        <div className="flex gap-2 items-center flex-wrap">
+          <input
+            type="email"
+            value={hoEmail}
+            onChange={(e) => {
+              setHoEmail(e.target.value);
+              setHoNote("");
+            }}
+            className="border border-gray-300 rounded-lg px-3 py-2 text-sm w-64"
+          />
+          <button
+            onClick={saveHoEmail}
+            className="px-3 py-2 rounded-lg text-white text-xs font-semibold"
+            style={{ background: GREEN }}
+          >
+            Save Email
+          </button>
+          {hoNote && <span className="text-xs text-gray-600">{hoNote}</span>}
         </div>
       </div>
 

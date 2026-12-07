@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { sendStocktakeSummaryEmail } from "@/lib/email";
+import { getHeadOfficeCopyEmail } from "@/lib/settings";
 import { createMerchandiserVisitExpense, attachPdfToExpense, attachFileToExpense } from "@/lib/odoo";
 import { MIN_STOCK } from "@/lib/brand";
 
@@ -216,34 +217,42 @@ export async function submitStocktake(input: StocktakeInput): Promise<SubmitResu
     });
   }
 
-  const pdfBuffer = await sendStocktakeSummaryEmail(
-    store,
-    {
-      date: input.date,
-      visitTime: input.embedded ? "" : input.visitTime.trim(),
-      merchandiser: input.merchandiser.trim(),
-      idNumber: input.idNumber.trim(),
-      merchandiserPhone: input.embedded ? "" : input.merchandiserPhone.trim(),
-      kraPin: input.embedded ? "" : input.kraPin.trim(),
-      embedded: input.embedded,
-      signatureUrl: input.signatureUrl!,
-      notes: input.notes.trim(),
-      checksPlacement: input.checksPlacement,
-      checksPrices: input.checksPrices,
-      checksMissing: input.checksMissing,
-      items: items.map((i) => ({
-        name: productNames.get(i.sku) || i.sku,
-        range: productRanges.get(i.sku) || "Other",
-        shelfQty: i.shelfQty,
-        backStock: i.backStock,
-        expired: i.expired,
-        damaged: i.damaged,
-        batchCode: i.batchCode,
-      })),
-      competitors: competitors.map((c) => ({ brand: c.brand, gram: c.gram, description: c.description, price: c.price })),
-    },
-    MIN_STOCK
-  );
+  const summary = {
+    date: input.date,
+    visitTime: input.embedded ? "" : input.visitTime.trim(),
+    merchandiser: input.merchandiser.trim(),
+    idNumber: input.idNumber.trim(),
+    merchandiserPhone: input.embedded ? "" : input.merchandiserPhone.trim(),
+    kraPin: input.embedded ? "" : input.kraPin.trim(),
+    embedded: input.embedded,
+    signatureUrl: input.signatureUrl!,
+    notes: input.notes.trim(),
+    checksPlacement: input.checksPlacement,
+    checksPrices: input.checksPrices,
+    checksMissing: input.checksMissing,
+    items: items.map((i) => ({
+      name: productNames.get(i.sku) || i.sku,
+      range: productRanges.get(i.sku) || "Other",
+      shelfQty: i.shelfQty,
+      backStock: i.backStock,
+      expired: i.expired,
+      damaged: i.damaged,
+      batchCode: i.batchCode,
+    })),
+    competitors: competitors.map((c) => ({ brand: c.brand, gram: c.gram, description: c.description, price: c.price })),
+  };
+  const pdfBuffer = await sendStocktakeSummaryEmail(store, summary, MIN_STOCK);
+
+  // Head office gets its own copy, without the merchandiser's private details or fee.
+  const headOffice = await getHeadOfficeCopyEmail();
+  if (headOffice) {
+    await sendStocktakeSummaryEmail(
+      store,
+      { ...summary, idNumber: "", merchandiserPhone: "", kraPin: "", embedded: true },
+      MIN_STOCK,
+      headOffice
+    );
+  }
 
   // Best-effort: put the stocktake PDF right on the expense record it's the receipt
   // for, so the KES 300 fee and the visit it paid for live in the same place in Odoo.

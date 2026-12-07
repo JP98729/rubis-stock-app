@@ -24,6 +24,7 @@ import {
   getRecentStocktakes,
   getStores,
 } from "@/lib/queries";
+import { getHeadOfficeEmail } from "@/lib/settings";
 import { currentMonthKey, monthLabel, timeAgo, todayStr } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +43,7 @@ export default async function ManagerPage() {
   await ensureMonthEndReminder();
 
   const [products, stores] = await Promise.all([getProducts(), getStores()]);
+  const headOfficeEmail = await getHeadOfficeEmail();
   const stock = await getAllStoreStock(products);
   const monthKey = currentMonthKey();
   const [leaderboard, reward, recentStocktakes, counts, latestChecks, merchandisers, lpoByStore] = await Promise.all([
@@ -199,6 +201,7 @@ export default async function ManagerPage() {
         storeRows={storeRows}
         products={products}
         stores={stores}
+        headOfficeEmail={headOfficeEmail}
         merchandisers={merchandisers.map((m) => ({
           id: m.id,
           name: m.name,
