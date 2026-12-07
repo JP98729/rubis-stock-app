@@ -73,7 +73,7 @@ export function BranchManagerView({
   const orderQty: Record<string, number> = Object.fromEntries(
     orderItems
       .filter(canOrder)
-      .map((r) => [r.sku, typed[r.sku] ?? (lpoReady ? r.reorder : 0)])
+      .map((r) => [r.sku, typed[r.sku] ?? (lpoReady && r.stocktakeDate ? r.reorder : 0)])
   );
   const lpoUnits = Object.values(orderQty).reduce((sum, n) => sum + n, 0);
   // Once a manager uses one order method, hide the other — placing an order both

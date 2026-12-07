@@ -10,11 +10,13 @@ export const RANGE_COLORS: Record<string, string> = {
   "Classic Range": "#FF7A00",
   "Indulge Range": "#00A651",
   "Gourmet Range": "#9B30D9",
+  "Pure Gourmet Range": "#4A6318",
 };
 export const RANGE_TINT: Record<string, string> = {
   "Classic Range": "#FFE9D2",
   "Indulge Range": "#D6F5E3",
   "Gourmet Range": "#F0DDFA",
+  "Pure Gourmet Range": "#EDF3DC",
 };
 
 export const RUBIS_LOGO = "data:image/jpeg;base64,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";
@@ -25,12 +27,13 @@ export const PURE_LOGO = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
 export const PURE_PHONE_DISPLAY = "+254 112 455 363";
 export const PURE_PHONE_WA = "254112455363"; // wa.me format, no leading + or spaces
 
-export const RANGES = ["Classic Range", "Indulge Range", "Gourmet Range"];
+export const RANGES = ["Classic Range", "Indulge Range", "Gourmet Range", "Pure Gourmet Range"];
 /** Short descriptor shown next to each range's name wherever it's used as a section header. */
 export const RANGE_SUBTITLE: Record<string, string> = {
   "Classic Range": "Fire Roasted",
   "Indulge Range": "Chocolate Coated",
   "Gourmet Range": "Caramelised",
+  "Pure Gourmet Range": "Caramelised",
 };
 export function rangeLabel(range: string): string {
   const subtitle = RANGE_SUBTITLE[range];

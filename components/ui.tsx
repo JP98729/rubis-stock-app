@@ -115,8 +115,8 @@ export function YesNoQuestion({
   );
 }
 
-/** Pack pictures (public/products) for the flavours that have one; the rest show a coloured letter. */
-const GOURMET_PHOTOS: Record<string, string> = {
+/** Pack pictures (public/products) for the caramelised flavours; other products show a coloured letter. */
+const CARAMELISED_PHOTOS: Record<string, string> = {
   "Peanuts Caramel": "caramel",
   "Peanuts Chili": "chilli",
   "Peanuts Sesame": "sesame-seeds",
@@ -125,7 +125,13 @@ const GOURMET_PHOTOS: Record<string, string> = {
   "Peanuts Sea Salt": "sea-salt",
 };
 
-/** Small colored initial "photo" placeholder per product, since no real product photography is loaded yet. */
+/** "enjoy-caramel.jpg" for the Enjoy Gourmet Range, "gourmet-caramel.jpg" for the Pure one. */
+function packPhoto(product: { range: string; flavour: string }): string | undefined {
+  const brand = { "Gourmet Range": "enjoy", "Pure Gourmet Range": "gourmet" }[product.range];
+  const name = CARAMELISED_PHOTOS[product.flavour.trim().replace(/^Pure /, "")];
+  return brand && name ? `${brand}-${name}.jpg` : undefined;
+}
+
 export function ProductThumb({
   product,
   size = 36,
@@ -134,23 +140,19 @@ export function ProductThumb({
   size?: number;
 }) {
   const c = RANGE_COLORS[product.range];
-  const photo = product.range === "Gourmet Range" ? GOURMET_PHOTOS[product.flavour.trim()] : undefined;
+  const photo = packPhoto(product);
   if (photo) {
-    // The Enjoy pack, then the Pure pack. Packs are taller than wide, so give them the extra height.
+    // Packs are taller than they are wide, so give the picture the extra height.
     return (
-      <span className="flex gap-1 shrink-0" title={product.flavour}>
-        {["enjoy", "gourmet"].map((brand) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={brand}
-            src={`/products/${brand}-${photo}.jpg`}
-            alt={`${brand === "enjoy" ? "Enjoy" : "Pure"} ${product.flavour} pack`}
-            loading="lazy"
-            className="object-contain"
-            style={{ width: size, height: Math.round(size * 1.5) }}
-          />
-        ))}
-      </span>
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={`/products/${photo}`}
+        alt={`${product.flavour} pack`}
+        title={product.flavour}
+        loading="lazy"
+        className="object-contain shrink-0"
+        style={{ width: size, height: Math.round(size * 1.5) }}
+      />
     );
   }
   return (
@@ -179,9 +181,9 @@ export function WhatsAppContact({ message }: { message?: string }) {
   );
 }
 
-/** A range's name with its brand logo beside it: Pure for the Gourmet Range, Enjoy for the others. */
+/** A range's name with its brand logo beside it: Pure for the Pure Gourmet Range, Enjoy for the others. */
 export function RangeName({ range }: { range: string }) {
-  const pure = range === "Gourmet Range";
+  const pure = range === "Pure Gourmet Range";
   return (
     <span className="inline-flex items-center gap-2 align-middle">
       {rangeLabel(range)}

@@ -18,6 +18,13 @@ const SKU_TO_ODOO_PRODUCT_ID: Record<string, number> = {
   "P/ROA/60/03/RU": 522,
   "RUB/C/MC/60/01": 536,
   "RUB/M/MC/60/02": 537,
+  // Pure Nutritions own-brand caramelised peanuts, 60 g
+  "P/CAR/60/01": 8,
+  "P/CAR/60/02": 23,
+  "P/CAR/60/03": 14,
+  "P/CAR/60/04": 11,
+  "P/CAR/60/05": 20,
+  "P/CAR/60/06": 17,
   "RUB/P/CAR/60/01": 508,
   "RUB/P/CAR/60/02": 509,
   "RUB/P/CAR/60/03": 510,
