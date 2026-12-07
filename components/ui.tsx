@@ -192,3 +192,39 @@ export function RangeName({ range }: { range: string }) {
     </span>
   );
 }
+
+/** An order quantity with − and + buttons; the number can still be typed. */
+export function QtyStepper({
+  value,
+  onChange,
+  label,
+  color,
+}: {
+  value: number;
+  onChange: (qty: number) => void;
+  label: string;
+  color: string;
+}) {
+  const button =
+    "w-8 h-9 rounded-lg border border-gray-300 bg-white text-lg font-bold leading-none text-gray-600 active:bg-gray-100 disabled:opacity-40";
+  return (
+    <div className="flex items-center gap-1 shrink-0">
+      <button type="button" className={button} disabled={value <= 0} onClick={() => onChange(value - 1)} aria-label={`One less ${label}`}>
+        −
+      </button>
+      <input
+        type="number"
+        min="0"
+        inputMode="numeric"
+        value={value}
+        onChange={(e) => onChange(Math.max(0, Math.trunc(Number(e.target.value) || 0)))}
+        aria-label={`Quantity of ${label}`}
+        className="w-12 h-9 text-center font-semibold border border-gray-300 rounded-lg px-1 text-sm [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+        style={{ color }}
+      />
+      <button type="button" className={button} onClick={() => onChange(value + 1)} aria-label={`One more ${label}`}>
+        +
+      </button>
+    </div>
+  );
+}

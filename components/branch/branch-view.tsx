@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AlertTriangle, Bell, CheckCircle2, ClipboardList, MessageCircle, Package, PenTool, Send, Trophy, Truck } from "lucide-react";
 import { AMBER, GREEN, GREEN_DARK, RANGES, RANGE_COLORS, RANGE_TINT, RUBIS_LOGO, canOrder } from "@/lib/brand";
 import { fmtKES, signingDate } from "@/lib/utils";
-import { Badge, ProductThumb, RangeName } from "../ui";
+import { Badge, ProductThumb, RangeName, QtyStepper } from "../ui";
 import { ToastView, useToast } from "../toast";
 import { DeliveryBanner, DeliveryCalendar } from "../delivery";
 import { TopBranchSpotlight, type SpotlightRow } from "../spotlight";
@@ -297,19 +297,11 @@ export function BranchManagerView({
                                   Not available to order
                                 </span>
                               ) : (
-                                <input
-                                  type="number"
-                                  min="0"
-                                  inputMode="numeric"
+                                <QtyStepper
                                   value={orderQty[r.sku] ?? 0}
-                                  onChange={(e) =>
-                                    setEdits({
-                                      key: lpo.countKey,
-                                      qty: { ...typed, [r.sku]: Math.max(0, Math.trunc(Number(e.target.value) || 0)) },
-                                    })
-                                  }
-                                  className="w-16 text-center font-semibold border border-gray-300 rounded-lg px-2 py-1.5 text-sm"
-                                  style={{ color: AMBER }}
+                                  onChange={(qty) => setEdits({ key: lpo.countKey, qty: { ...typed, [r.sku]: qty } })}
+                                  label={r.flavour}
+                                  color={AMBER}
                                 />
                               )}
                             </div>

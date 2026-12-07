@@ -6,7 +6,7 @@ import type { Audience } from "@prisma/client";
 import { Send, CheckCircle2, Package } from "lucide-react";
 import { RUBIS_LOGO, GREEN, GREEN_DARK, RANGES, RANGE_COLORS, RANGE_TINT, canOrder } from "@/lib/brand";
 import { ToastView, useToast } from "./toast";
-import { ProductThumb, RangeName } from "./ui";
+import { ProductThumb, RangeName, QtyStepper } from "./ui";
 import { SignaturePad } from "./signature-pad";
 import { deleteAnnouncement, sendAnnouncement, placeHqOrder } from "@/app/actions/hq";
 import type { MessageDTO, StoreDTO, ProductDTO } from "@/lib/queries";
@@ -162,19 +162,11 @@ export function HqView({
                           Not available to order
                         </span>
                       ) : (
-                        <input
-                          type="number"
-                          min="0"
-                          inputMode="numeric"
+                        <QtyStepper
                           value={orderQty[p.sku] ?? 0}
-                          onChange={(e) =>
-                            setOrderQty((prev) => ({
-                              ...prev,
-                              [p.sku]: Math.max(0, Math.trunc(Number(e.target.value) || 0)),
-                            }))
-                          }
-                          className="w-16 text-center font-semibold border border-gray-300 rounded-lg px-2 py-1.5 text-sm"
-                          style={{ color: "#C0392B" }}
+                          onChange={(qty) => setOrderQty((prev) => ({ ...prev, [p.sku]: qty }))}
+                          label={p.flavour}
+                          color="#C0392B"
                         />
                       )}
                     </div>
