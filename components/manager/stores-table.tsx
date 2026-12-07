@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Printer, Search, Store as StoreIcon } from "lucide-react";
+import { Mail, Printer, Search, Store as StoreIcon } from "lucide-react";
 import { AMBER, GREEN, GREEN_DARK, RED } from "@/lib/brand";
 import { Badge } from "../ui";
-import { addBranch } from "@/app/actions/manager";
+import { addBranch, emailBranchList } from "@/app/actions/manager";
 import type { StoreTableRow } from "./types";
 
 function AddBranchForm({ onAdded }: { onAdded: (msg: string) => void }) {
@@ -130,6 +130,32 @@ export function StoresTable({ rows, onToast }: { rows: StoreTableRow[]; onToast:
       (!county || store.county === county)
   );
 
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [emailTo, setEmailTo] = useState("info@pure-nutritions.com");
+  const [withCodes, setWithCodes] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [emailNote, setEmailNote] = useState("");
+
+  async function sendList() {
+    setSending(true);
+    setEmailNote("");
+    const res = await emailBranchList(
+      emailTo,
+      filtered.map(({ store, lastStocktakeDate, hasStocktake, outOfStock, needsReorder }) => ({
+        name: store.name.trim(),
+        code: withCodes ? store.code : "",
+        type: store.type,
+        county: store.county,
+        phone: store.phone,
+        email: store.email,
+        lastStocktake: lastStocktakeDate ?? "",
+        status: outOfStock ? "Out of stock" : needsReorder ? "Reorder needed" : hasStocktake ? "OK" : "No data",
+      }))
+    );
+    setSending(false);
+    setEmailNote(res.ok ? `Sent ✓ (${filtered.length} branches)` : res.error);
+  }
+
   return (
     <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
       <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3 print:hidden">
@@ -162,8 +188,44 @@ export function StoresTable({ rows, onToast }: { rows: StoreTableRow[]; onToast:
           >
             <Printer size={14} /> Print
           </button>
+          <button
+            onClick={() => {
+              setEmailOpen((open) => !open);
+              setEmailNote("");
+            }}
+            className="flex items-center gap-1.5 border border-gray-300 rounded-lg px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50"
+          >
+            <Mail size={14} /> Email
+          </button>
         </div>
       </div>
+      {emailOpen && (
+        <div className="px-4 py-3 border-b border-gray-100 bg-gray-50 flex items-center gap-2 flex-wrap text-xs print:hidden">
+          <span className="font-semibold text-gray-600">Send this list to</span>
+          <input
+            type="email"
+            value={emailTo}
+            onChange={(e) => {
+              setEmailTo(e.target.value);
+              setEmailNote("");
+            }}
+            className="border border-gray-300 rounded-lg px-3 py-1.5 text-xs w-60 bg-white"
+          />
+          <label className="flex items-center gap-1.5 text-gray-600">
+            <input type="checkbox" checked={withCodes} onChange={(e) => setWithCodes(e.target.checked)} />
+            Include access codes
+          </label>
+          <button
+            onClick={sendList}
+            disabled={sending || filtered.length === 0}
+            className="px-3 py-1.5 rounded-lg text-white font-semibold disabled:opacity-60"
+            style={{ background: GREEN }}
+          >
+            {sending ? "Sending…" : "Send"}
+          </button>
+          {emailNote && <span className="text-gray-600">{emailNote}</span>}
+        </div>
+      )}
       <div className="hidden print:block px-4 pt-4 pb-2 font-semibold text-sm">All Branches ({filtered.length})</div>
       <AddBranchForm onAdded={onToast} />
       <div className="px-4 py-2 text-[11px] text-gray-400 border-b border-gray-100 print:hidden">
