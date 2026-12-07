@@ -117,12 +117,12 @@ export function YesNoQuestion({
 
 /** Pack pictures (public/products) for the flavours that have one; the rest show a coloured letter. */
 const GOURMET_PHOTOS: Record<string, string> = {
-  "Peanuts Caramel": "gourmet-caramel.jpg",
-  "Peanuts Chili": "gourmet-chilli.jpg",
-  "Peanuts Sesame": "gourmet-sesame-seeds.jpg",
-  "Peanuts Coconut": "gourmet-coconut.jpg",
-  "Peanuts Cinnamon": "gourmet-cinnamon.jpg",
-  "Peanuts Sea Salt": "gourmet-sea-salt.jpg",
+  "Peanuts Caramel": "caramel",
+  "Peanuts Chili": "chilli",
+  "Peanuts Sesame": "sesame-seeds",
+  "Peanuts Coconut": "coconut",
+  "Peanuts Cinnamon": "cinnamon",
+  "Peanuts Sea Salt": "sea-salt",
 };
 
 /** Small colored initial "photo" placeholder per product, since no real product photography is loaded yet. */
@@ -136,17 +136,21 @@ export function ProductThumb({
   const c = RANGE_COLORS[product.range];
   const photo = product.range === "Gourmet Range" ? GOURMET_PHOTOS[product.flavour.trim()] : undefined;
   if (photo) {
-    // Packs are taller than they are wide, so give the picture the extra height.
+    // The Enjoy pack, then the Pure pack. Packs are taller than wide, so give them the extra height.
     return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={`/products/${photo}`}
-        alt={`${product.flavour} pack`}
-        title={product.flavour}
-        loading="lazy"
-        className="object-contain shrink-0"
-        style={{ width: size, height: Math.round(size * 1.5) }}
-      />
+      <span className="flex gap-1 shrink-0" title={product.flavour}>
+        {["enjoy", "gourmet"].map((brand) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={brand}
+            src={`/products/${brand}-${photo}.jpg`}
+            alt={`${brand === "enjoy" ? "Enjoy" : "Pure"} ${product.flavour} pack`}
+            loading="lazy"
+            className="object-contain"
+            style={{ width: size, height: Math.round(size * 1.5) }}
+          />
+        ))}
+      </span>
     );
   }
   return (
