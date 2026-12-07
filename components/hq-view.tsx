@@ -128,6 +128,10 @@ export function HqView({
         </div>
       </div>
 
+      <div className="text-sm font-bold text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
+        Classic Range is not available anymore — HQ working on new design bags.
+      </div>
+
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
         <div className="px-4 py-3 border-b border-gray-100 flex items-center gap-1.5 font-semibold text-sm">
           <Package size={15} /> Order for Head Quarters
@@ -153,20 +157,26 @@ export function HqView({
                         <div className="font-medium">{p.flavour}</div>
                         <div className="text-[11px] text-gray-400">{p.sku}</div>
                       </div>
-                      <input
-                        type="number"
-                        min="0"
-                        inputMode="numeric"
-                        value={orderQty[p.sku] ?? 0}
-                        onChange={(e) =>
-                          setOrderQty((prev) => ({
-                            ...prev,
-                            [p.sku]: Math.max(0, Math.trunc(Number(e.target.value) || 0)),
-                          }))
-                        }
-                        className="w-16 text-center font-semibold border border-gray-300 rounded-lg px-2 py-1.5 text-sm"
-                        style={{ color: "#C0392B" }}
-                      />
+                      {p.unavailable || range === "Classic Range" ? (
+                        <span className="text-[11px] font-semibold text-red-500 text-right w-20">
+                          Not available to order
+                        </span>
+                      ) : (
+                        <input
+                          type="number"
+                          min="0"
+                          inputMode="numeric"
+                          value={orderQty[p.sku] ?? 0}
+                          onChange={(e) =>
+                            setOrderQty((prev) => ({
+                              ...prev,
+                              [p.sku]: Math.max(0, Math.trunc(Number(e.target.value) || 0)),
+                            }))
+                          }
+                          className="w-16 text-center font-semibold border border-gray-300 rounded-lg px-2 py-1.5 text-sm"
+                          style={{ color: "#C0392B" }}
+                        />
+                      )}
                     </div>
                   ))}
                 </div>

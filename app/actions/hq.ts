@@ -39,7 +39,7 @@ export async function placeHqOrder(
 
   const items = Object.entries(quantities)
     .map(([sku, qty]) => ({ sku, qty: Math.trunc(Number(qty) || 0), product: bySku.get(sku) }))
-    .filter((i): i is typeof i & { product: NonNullable<typeof i.product> } => i.qty > 0 && !!i.product && !i.product.unavailable)
+    .filter((i): i is typeof i & { product: NonNullable<typeof i.product> } => i.qty > 0 && !!i.product && !i.product.unavailable && i.product.range !== "Classic Range")
     .map((i) => ({ sku: i.sku, flavour: i.product.flavour, reorder: i.qty }));
 
   if (items.length === 0) {

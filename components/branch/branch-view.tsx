@@ -237,7 +237,7 @@ export function BranchManagerView({
               highlightStoreId={store.id}
             />
             <div className="text-sm font-bold text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
-              Classic Range is not available anymore — we&apos;re working on new design bags.
+              Classic Range is not available anymore — HQ working on new design bags.
             </div>
             <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
               <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
