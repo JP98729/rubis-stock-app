@@ -1,7 +1,7 @@
 "use client";
 
 import { MessageCircle } from "lucide-react";
-import { GREEN, GREEN_DARK, RANGE_COLORS, PURE_PHONE_DISPLAY, PURE_PHONE_WA } from "@/lib/brand";
+import { GREEN, GREEN_DARK, RANGE_COLORS, PURE_PHONE_DISPLAY, PURE_PHONE_WA, ENJOY_LOGO, rangeLabel } from "@/lib/brand";
 
 export function Badge({ children, color }: { children: React.ReactNode; color: string }) {
   return (
@@ -172,5 +172,16 @@ export function WhatsAppContact({ message }: { message?: string }) {
     >
       <MessageCircle size={13} /> WhatsApp {PURE_PHONE_DISPLAY}
     </a>
+  );
+}
+
+/** A range's name with the Enjoy logo beside it, for the range headers. */
+export function RangeName({ range }: { range: string }) {
+  return (
+    <span className="inline-flex items-center gap-2 align-middle">
+      {rangeLabel(range)}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={ENJOY_LOGO} alt="Enjoy" className="h-5 w-auto rounded" />
+    </span>
   );
 }
