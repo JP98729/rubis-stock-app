@@ -1,5 +1,5 @@
 import "server-only";
-import { RANGES, RANGE_COLORS, PURE_LOGO, ENJOY_LOGO, COURIER_PICKUP_ADDRESS, courierNameForCounty, courierFeeKES, rangeLabel } from "@/lib/brand";
+import { RANGES, RANGE_COLORS, PURE_LOGO, ENJOY_LOGO, COURIER_PICKUP_ADDRESS, courierNameForCounty, courierFeeKES, rangeLabel, countPacks, packLine, COLLECT_TITLE, type PackToCollect } from "@/lib/brand";
 import { renderStocktakeSummaryPdf, renderMovementSummaryPdf, renderOrderSummaryPdf } from "@/lib/pdf";
 
 const NOTIFY_EMAIL = "info@pure-nutritions.com";
@@ -26,6 +26,18 @@ const INK = "#1F2937";
 const MUTED = "#6B7280";
 const BORDER = "#E5E7EB";
 const BG = "#F3F4F6";
+
+/** Reminds the branch, in its order email, which packs go back with the delivery. */
+function collectText(packs: PackToCollect[]): string {
+  return packs.length ? [`${COLLECT_TITLE}:`, ...packs.map((p) => `  ${packLine(p)}`)].join("\n") : "";
+}
+function collectHtml(packs: PackToCollect[]): string {
+  if (!packs.length) return "";
+  return `<div style="font-size:13px;color:${INK};background:#FEF6F5;border:1px solid #F5C4BE;border-radius:8px;padding:12px 14px;margin-top:14px;">
+    <div style="font-weight:700;color:${RED};margin-bottom:4px;">${COLLECT_TITLE}</div>
+    ${packs.map((p) => `<div>${esc(packLine(p))}</div>`).join("")}
+  </div>`;
+}
 
 function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -497,7 +509,8 @@ export async function sendManualOrderEmail(
   orderRef: string,
   courierLink: string | null,
   deliveryAddress: string | null = null,
-  note: string | null = null
+  note: string | null = null,
+  toCollect: PackToCollect[] = []
 ): Promise<Buffer | null> {
   if (!process.env.RESEND_API_KEY) {
     throw new Error("Email isn't set up on the server — ask Pure Nutrition to check RESEND_API_KEY.");
@@ -518,6 +531,7 @@ export async function sendManualOrderEmail(
     ...items.map((i) => `  ${i.flavour} (${i.sku}): ${i.reorder}`),
     "",
     note ? `Note: ${note}` : "",
+    collectText(toCollect),
     courierLink ? `${courierNameForCounty(store.county)} — accept dispatch & upload signed delivery note: ${courierLink}?accept=1` : "",
     signatureUrl ? `Signature: ${signatureUrl}` : "",
   ]
@@ -575,6 +589,7 @@ export async function sendManualOrderEmail(
         </tr>
         ${rows}
       </table>
+      ${collectHtml(toCollect)}
       ${
         note
           ? `<div style="font-size:13px;color:${INK};background:${BG};border-radius:8px;padding:10px 14px;margin-top:14px;"><span style="color:${MUTED};">Note:</span> ${esc(note)}</div>`
@@ -648,7 +663,8 @@ export async function sendLpoUploadEmail(
   odooOrderName: string | null,
   managerEmail: string | null,
   orderRef: string,
-  courierLink: string | null
+  courierLink: string | null,
+  toCollect: PackToCollect[] = []
 ): Promise<void> {
   if (!process.env.RESEND_API_KEY) return;
 
@@ -664,6 +680,7 @@ export async function sendLpoUploadEmail(
       items.length
         ? ["", "Reorder items:", ...items.map((i) => `  ${i.flavour} (${i.sku}): ${i.reorder}`)].join("\n")
         : "",
+      collectText(toCollect),
       "",
       courierLink ? `${courierNameForCounty(store.county)} — accept dispatch & upload signed delivery note: ${courierLink}?accept=1` : "",
     ]
@@ -720,6 +737,7 @@ export async function sendLpoUploadEmail(
              </table>`
           : ""
       }
+      ${collectHtml(toCollect)}
       ${
         courierLink
           ? `<div style="margin-top:16px;text-align:center;">
@@ -767,12 +785,17 @@ export async function sendCourierDispatchEmail(
   store: { name: string; county: string; type: string; address?: string },
   orderRef: string,
   shippingWeightKg: number | null,
-  courierLink: string
+  courierLink: string,
+  toCollect: PackToCollect[] = []
 ): Promise<void> {
   if (!process.env.RESEND_API_KEY) return;
 
   try {
     const subject = `New dispatch — ${store.name.trim()} — ${orderRef}`;
+    const packs = countPacks(toCollect);
+    const collectNote = packs
+      ? `Also collect ${packs} expired/damaged pack${packs === 1 ? "" : "s"} from the branch when you deliver, and bring them back to Pure Nutritions.`
+      : "";
     const text = [
       `Order reference: ${orderRef}`,
       `Collect from: ${PICKUP_ADDRESS}`,
@@ -780,6 +803,7 @@ export async function sendCourierDispatchEmail(
       store.address ? `Delivery address: ${store.address}` : "",
       shippingWeightKg != null ? `Shipping weight: ${formatKg(shippingWeightKg)} kg` : "",
       shippingWeightKg != null ? `Delivery fee: KES ${courierFeeKES(shippingWeightKg)}` : "",
+      collectNote,
       "",
       `Accept dispatch & upload delivery note: ${courierLink}?accept=1`,
     ]
@@ -827,6 +851,11 @@ export async function sendCourierDispatchEmail(
                <div style="font-size:24px;font-weight:700;color:${GREEN_DARK};margin-top:2px;">${formatKg(shippingWeightKg)} kg</div>
                <div style="font-size:12px;color:${GREEN_DARK};margin-top:6px;padding-top:6px;border-top:1px solid #DFE6C8;">Delivery fee: <strong>KES ${courierFeeKES(shippingWeightKg)}</strong></div>
              </div>`
+          : ""
+      }
+      ${
+        collectNote
+          ? `<div style="background:#FEF6F5;border:1px solid #F5C4BE;border-radius:8px;padding:12px 14px;margin-bottom:16px;font-size:14px;font-weight:700;color:${RED};">↩️ ${collectNote}</div>`
           : ""
       }
       <div style="text-align:center;">

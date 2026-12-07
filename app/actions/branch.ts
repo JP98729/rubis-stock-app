@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/session";
 import { getProducts, getStoreStock } from "@/lib/queries";
+import { getPacksToCollect } from "@/lib/collection";
 import {
   createDraftSalesOrder,
   attachFileToSaleOrder,
@@ -182,6 +183,7 @@ export async function addLpoDocument(url: string, filename: string): Promise<Sim
       odooOrderName,
       shippingWeightKg
     );
+    const toCollect = await getPacksToCollect(storeId).catch(() => []);
     await sendLpoUploadEmail(
       store,
       trimmedFilename,
@@ -190,10 +192,11 @@ export async function addLpoDocument(url: string, filename: string): Promise<Sim
       odooOrderName,
       store.contactEmail || store.seedEmail || null,
       orderRef,
-      courierLink
+      courierLink,
+      toCollect
     );
     if (courierLink) {
-      await sendCourierDispatchEmail(store, orderRef, shippingWeightKg, courierLink);
+      await sendCourierDispatchEmail(store, orderRef, shippingWeightKg, courierLink, toCollect);
     }
     await notifyNairobiCourierInOdoo(odooOrderId, store.name, store.county, courierLink);
   }
@@ -280,6 +283,8 @@ export async function placeManualOrder(
     shippingWeightKg
   );
 
+  const toCollect = await getPacksToCollect(storeId).catch(() => []);
+
   let pdfBuffer: Buffer | null = null;
   let orderSent = false;
   try {
@@ -292,11 +297,14 @@ export async function placeManualOrder(
       placedByFunction.trim(),
       signatureUrl,
       orderRef,
-      courierLink
+      courierLink,
+      null,
+      null,
+      toCollect
     );
     orderSent = true;
     if (courierLink) {
-      await sendCourierDispatchEmail(store, orderRef, shippingWeightKg, courierLink);
+      await sendCourierDispatchEmail(store, orderRef, shippingWeightKg, courierLink, toCollect);
     }
     await notifyNairobiCourierInOdoo(order?.id ?? null, store.name, store.county, courierLink);
   } catch (e) {

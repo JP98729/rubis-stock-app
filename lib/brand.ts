@@ -119,3 +119,9 @@ const NOT_ORDERABLE_SKUS = [
 /** False for the whole Classic Range and for the products listed above. */
 export const canOrder = (p: { sku: string; range: string }) =>
   p.range !== "Classic Range" && !NOT_ORDERABLE_SKUS.includes(p.sku);
+
+export type PackToCollect = { flavour: string; qty: number; batchCode: string };
+export const countPacks = (packs: PackToCollect[]) => packs.reduce((n, p) => n + p.qty, 0);
+export const packLine = (p: PackToCollect) =>
+  `${p.qty} x ${p.flavour}${p.batchCode ? ` (batch ${p.batchCode})` : ""}`;
+export const COLLECT_TITLE = "Have these expired/damaged packs ready on the day of your next delivery";

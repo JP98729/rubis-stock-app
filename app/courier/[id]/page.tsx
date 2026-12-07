@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { CourierActions } from "@/components/courier/courier-actions";
-import { RUBIS_LOGO, PURE_LOGO, courierNameForCounty, courierFeeKES } from "@/lib/brand";
+import { RUBIS_LOGO, PURE_LOGO, courierNameForCounty, courierFeeKES, countPacks } from "@/lib/brand";
+import { getPacksToCollect } from "@/lib/collection";
 import { timeAgo } from "@/lib/utils";
 import { PICKUP_ADDRESS } from "@/lib/email";
 import { getStoreCoords, distanceKm as computeDistanceKm, mapsDirectionsUrl } from "@/lib/geo";
@@ -49,6 +50,7 @@ export default async function CourierDispatchPage({
     dispatch.status = "accepted";
   }
 
+  const packs = countPacks(await getPacksToCollect(dispatch.store.id, dispatch.deliveredAt));
   const storeCoords = await getStoreCoords(dispatch.store);
   const distanceKm = storeCoords ? computeDistanceKm(storeCoords) : null;
   const mapsUrl = mapsDirectionsUrl(
@@ -119,6 +121,13 @@ export default async function CourierDispatchPage({
           <div className="text-xs mt-2 pt-2 border-t" style={{ color: "#4A6318", borderColor: "#DFE6C8" }}>
             Delivery fee: <span className="font-bold">KES {courierFeeKES(weightKg)}</span>
           </div>
+        </div>
+      )}
+
+      {packs > 0 && (
+        <div className="rounded-xl border border-red-100 bg-red-50 p-4 mb-4 text-sm font-bold text-red-600">
+          ↩️ Also collect {packs} expired/damaged pack{packs === 1 ? "" : "s"} from the branch when you deliver, and
+          bring them back to Pure Nutritions.
         </div>
       )}
 

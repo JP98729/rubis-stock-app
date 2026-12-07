@@ -24,7 +24,7 @@ const TYPES: Array<{ key: MovementType; label: string; icon: typeof Truck; desc:
   { key: "DELIVERY", label: "Delivery", icon: Truck, desc: "Stock delivered to branch" },
   { key: "SALE", label: "Sale", icon: ShoppingCart, desc: "Units sold" },
   { key: "RETURN", label: "Return", icon: RotateCcw, desc: "Customer return, back on shelf" },
-  { key: "EXPIRED_DAMAGED", label: "Expired/Damaged", icon: AlertTriangle, desc: "Removed from shelf, sent back" },
+  { key: "EXPIRED_DAMAGED", label: "Expired/Damaged", icon: AlertTriangle, desc: "Removed from shelf. Keep the packs ready — they are collected on the day of the next delivery." },
 ];
 
 export function MovementForm({

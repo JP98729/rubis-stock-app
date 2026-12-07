@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AlertTriangle, Bell, CheckCircle2, ClipboardList, MessageCircle, Package, PenTool, Send, Trophy, Truck } from "lucide-react";
-import { AMBER, GREEN, GREEN_DARK, RANGES, RANGE_COLORS, RANGE_TINT, RUBIS_LOGO, canOrder } from "@/lib/brand";
+import { AMBER, GREEN, GREEN_DARK, RANGES, RANGE_COLORS, RANGE_TINT, RUBIS_LOGO, canOrder, COLLECT_TITLE, packLine, type PackToCollect } from "@/lib/brand";
 import { fmtKES, signingDate } from "@/lib/utils";
 import { Badge, ProductThumb, RangeName, QtyStepper } from "../ui";
 import { ToastView, useToast } from "../toast";
@@ -27,6 +27,7 @@ export function BranchManagerView({
   orderItems,
   hasStocktake,
   lpo,
+  toCollect,
   needsMonthEndCount,
   approvalStatus,
   leaderboard,
@@ -46,6 +47,8 @@ export function BranchManagerView({
   hasStocktake: boolean;
   /** Which stock count the LPO belongs to, and whether it has already been sent. */
   lpo: { countKey: string; sentRef: string | null; openRef: string | null };
+  /** Expired/damaged packs the courier takes back with the next delivery. */
+  toCollect: PackToCollect[];
   needsMonthEndCount: boolean;
   approvalStatus: string;
   leaderboard: SpotlightRow[];
@@ -239,6 +242,14 @@ export function BranchManagerView({
             <div className="text-sm font-bold text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
               Classic Range is not available anymore — HQ working on new design bags.
             </div>
+            {toCollect.length > 0 && (
+              <div className="text-sm text-gray-700 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
+                <div className="font-bold text-red-600 mb-1">{COLLECT_TITLE}</div>
+                {toCollect.map((p, i) => (
+                  <div key={i}>{packLine(p)}</div>
+                ))}
+              </div>
+            )}
             <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
               <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
                 <span className="font-semibold text-sm">

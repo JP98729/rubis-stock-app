@@ -14,6 +14,7 @@ import {
   getStoreStock,
   getStores,
 } from "@/lib/queries";
+import { getPacksToCollect } from "@/lib/collection";
 import { audienceLabel, currentMonthKey, isLastDayOfMonth, monthLabel, todayStr } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -67,6 +68,8 @@ export default async function BranchPage() {
     openRef: stillOnTheWay ? lastOrder!.orderRef : null,
   };
 
+  const toCollect = await getPacksToCollect(store.id);
+
   const myRank = leaderboard.findIndex((r) => r.store.id === store.id);
   const today = todayStr();
   const needsMonthEndCount = isLastDayOfMonth() && stock.lastStocktakeDate !== today;
@@ -83,6 +86,7 @@ export default async function BranchPage() {
         orderItems={stock.rows.filter((r) => r.reorder > 0)}
         hasStocktake={stock.hasStocktake}
         lpo={lpo}
+        toCollect={toCollect}
         needsMonthEndCount={needsMonthEndCount}
         approvalStatus={store.approvalStatus}
         leaderboard={leaderboard}
