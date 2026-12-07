@@ -70,15 +70,3 @@ export type DashboardData = {
 };
 
 export type MerchandiserRow = { id: string; name: string; active: boolean; lastActive: string };
-
-/** One line of the branch list as it is emailed. `code` is "" when codes are left out. */
-export type BranchListRow = {
-  name: string;
-  code: string;
-  type: string;
-  county: string;
-  phone: string;
-  email: string;
-  lastStocktake: string;
-  status: string;
-};

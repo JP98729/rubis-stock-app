@@ -4,8 +4,7 @@ import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { HEAD_OFFICE_EMAIL_KEY } from "@/lib/settings";
-import { sendBranchListEmail } from "@/lib/email";
-import type { BranchListRow } from "@/components/manager/types";
+import { sendListEmail } from "@/lib/email";
 import { requireRole } from "@/lib/session";
 import { genMerchCode, normalizeCode, storeCodeFor } from "@/lib/codes";
 import { renderStocktakeSummaryPdf } from "@/lib/pdf";
@@ -290,17 +289,19 @@ export async function saveHeadOfficeEmail(email: string): Promise<{ ok: true } |
   return { ok: true };
 }
 
-/** Emails the Stores list, as filtered on screen, to one address the manager types. */
-export async function emailBranchList(
+/** Emails a list shown on the manager's screen to one address the manager types. */
+export async function emailList(
   to: string,
-  rows: BranchListRow[]
+  title: string,
+  headers: string[],
+  rows: string[][]
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!(await guard())) return { ok: false, error: "Your session expired — sign in again." };
   const address = to.trim().toLowerCase();
   if (!/^[^@\s,;]+@[^@\s,;]+\.[a-z]{2,}$/.test(address)) return { ok: false, error: "Enter one valid email address." };
-  if (!rows.length || rows.length > 500) return { ok: false, error: "There are no branches in this list." };
+  if (!rows.length || rows.length > 500) return { ok: false, error: "There is nothing in this list." };
   try {
-    await sendBranchListEmail(address, rows);
+    await sendListEmail(address, title, headers, rows);
   } catch (e) {
     return { ok: false, error: "Couldn't send: " + (e instanceof Error ? e.message : String(e)) };
   }

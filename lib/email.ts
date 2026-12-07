@@ -1,6 +1,5 @@
 import "server-only";
 import { signingDate } from "@/lib/utils";
-import type { BranchListRow } from "@/components/manager/types";
 import { RANGES, RANGE_COLORS, PURE_LOGO, ENJOY_LOGO, COURIER_PICKUP_ADDRESS, courierNameForCounty, courierFeeKES, rangeLabel, countPacks, packLine, COLLECT_TITLE, type PackToCollect } from "@/lib/brand";
 import { renderStocktakeSummaryPdf, renderMovementSummaryPdf, renderOrderSummaryPdf } from "@/lib/pdf";
 
@@ -1049,37 +1048,24 @@ export async function sendStocktakeReminderEmails(
   return { sent, failed: emails.length - sent };
 }
 
-/** The Stores list as the manager sees it on screen, sent as a table. Throws if rejected. */
-export async function sendBranchListEmail(to: string, rows: BranchListRow[]): Promise<void> {
+/** A list from the manager's screen, sent as a table. Throws if rejected. */
+export async function sendListEmail(to: string, title: string, headers: string[], rows: string[][]): Promise<void> {
   if (!process.env.RESEND_API_KEY) throw new Error("Email isn't set up on the server.");
 
-  const withCodes = rows.some((r) => r.code);
-  const columns: Array<{ label: string; key: keyof BranchListRow }> = [
-    { label: "Branch", key: "name" },
-    ...(withCodes ? [{ label: "Access Code", key: "code" as const }] : []),
-    { label: "Type", key: "type" },
-    { label: "County", key: "county" },
-    { label: "Phone", key: "phone" },
-    { label: "Email", key: "email" },
-    { label: "Last Stocktake", key: "lastStocktake" },
-    { label: "Status", key: "status" },
-  ];
-  const title = `Rubis branches (${rows.length}) — ${signingDate()}`;
+  const subject = `${title} — ${signingDate()}`;
   const cell = `padding:5px 8px;border-bottom:1px solid ${BORDER};text-align:left;`;
   const html = `
 <div style="font-family:Arial,Helvetica,sans-serif;color:${INK};">
-  <div style="font-size:16px;font-weight:700;margin-bottom:10px;">${esc(title)}</div>
+  <div style="font-size:16px;font-weight:700;margin-bottom:10px;">${esc(subject)}</div>
   <table cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:12px;">
-    <tr style="background:${BG};">${columns.map((c) => `<th style="${cell}">${c.label}</th>`).join("")}</tr>
-    ${rows
-      .map((r) => `<tr>${columns.map((c) => `<td style="${cell}">${esc(String(r[c.key] || "—"))}</td>`).join("")}</tr>`)
-      .join("")}
+    <tr style="background:${BG};">${headers.map((h) => `<th style="${cell}">${esc(h)}</th>`).join("")}</tr>
+    ${rows.map((r) => `<tr>${r.map((v) => `<td style="${cell}">${esc(v || "—")}</td>`).join("")}</tr>`).join("")}
   </table>
 </div>`;
-  const text = [title, "", ...rows.map((r) => columns.map((c) => r[c.key] || "—").join(" | "))].join("\n");
+  const text = [subject, "", headers.join(" | "), ...rows.map((r) => r.map((v) => v || "—").join(" | "))].join("\n");
 
   const { Resend } = await import("resend");
   const resend = new Resend(process.env.RESEND_API_KEY);
-  const { error } = await resend.emails.send({ from: FROM_EMAIL, to, replyTo: NOTIFY_EMAIL, subject: title, html, text });
+  const { error } = await resend.emails.send({ from: FROM_EMAIL, to, replyTo: NOTIFY_EMAIL, subject, html, text });
   if (error) throw new Error(error.message || "The email was rejected.");
 }
