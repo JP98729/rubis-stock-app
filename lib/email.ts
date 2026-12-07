@@ -955,3 +955,61 @@ export async function sendCourierStatusEmail(
     console.error("sendCourierStatusEmail failed:", e instanceof Error ? e.message : e);
   }
 }
+
+/**
+ * Early warning of the month-end stocktake, one email per branch so no branch sees
+ * another's address. Throws if the send is rejected, so the caller can retry.
+ */
+export async function sendStocktakeReminderEmails(
+  branches: Array<{ name: string; email: string }>,
+  dateLabel: string,
+  monthKey: string
+): Promise<{ sent: number; failed: number }> {
+  if (!process.env.RESEND_API_KEY) throw new Error("RESEND_API_KEY is not set.");
+
+  const subject = `Reminder: stocktake on ${dateLabel}`;
+  const link = "https://rubis-stock-app.vercel.app/branch";
+  const emails = branches.map((b) => {
+    const name = b.name.trim();
+    return {
+      from: FROM_EMAIL,
+      to: b.email,
+      replyTo: NOTIFY_EMAIL,
+      subject,
+      text: `Dear Branch Manager, ${name}\n\nThe month-end stocktake is in 3 days, on ${dateLabel}.\nPlease make sure your branch counts its stock on that day, so your next order matches what is on your shelf.\n\nOpen the app: ${link}\n\nPure Nutritions`,
+      html: `
+<div style="background:${BG};padding:24px;font-family:Arial,Helvetica,sans-serif;">
+  <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid ${BORDER};border-radius:12px;overflow:hidden;">
+    <div style="background:${GREEN_DARK};color:#ffffff;padding:18px 20px;font-size:18px;font-weight:700;">Stocktake in 3 days</div>
+    <div style="padding:20px;color:${INK};font-size:14px;line-height:1.6;">
+      <p>Dear Branch Manager, <strong>${esc(name)}</strong></p>
+      <p>The month-end stocktake is on <strong>${dateLabel}</strong>.</p>
+      <p>Please make sure your branch counts its stock on that day, so your next order matches what is on your shelf.</p>
+      <p style="text-align:center;margin:20px 0;">
+        <a href="${link}" style="display:inline-block;font-weight:700;color:#ffffff;background:${GREEN_DARK};border-radius:8px;padding:12px 20px;text-decoration:none;">Open the stock app</a>
+      </p>
+      <p style="color:${MUTED};font-size:12px;">Pure Nutritions</p>
+    </div>
+  </div>
+</div>`,
+    };
+  });
+
+  const { Resend } = await import("resend");
+  const resend = new Resend(process.env.RESEND_API_KEY);
+  let sent = 0;
+  // Resend takes up to 100 emails per batch. "permissive" sends the good ones even
+  // if one address is rejected.
+  for (let i = 0; i < emails.length; i += 100) {
+    const chunk = emails.slice(i, i + 100);
+    const { data, error } = await resend.batch.send(chunk, {
+      batchValidation: "permissive",
+      idempotencyKey: `stocktake-reminder-${monthKey}-${i}`,
+    });
+    if (error) throw new Error(error.message || "Resend rejected the stocktake reminder.");
+    const rejected = data?.errors ?? [];
+    rejected.forEach((r) => console.error("stocktake reminder rejected:", chunk[r.index]?.to, r.message));
+    sent += chunk.length - rejected.length;
+  }
+  return { sent, failed: emails.length - sent };
+}
