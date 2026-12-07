@@ -2,6 +2,10 @@ export const fmtKES = (n: number) => "KES " + Math.round(n).toLocaleString("en-U
 
 export const todayStr = () => new Date().toISOString().slice(0, 10);
 
+/** Today in Kenya, written out ("7 December 2026") — the date shown beside a signature. */
+export const signingDate = () =>
+  new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Nairobi" });
+
 export function currentMonthKey() {
   return todayStr().slice(0, 7);
 }

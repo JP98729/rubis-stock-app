@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { AlertTriangle, Bell, CheckCircle2, ClipboardList, MessageCircle, Package, PenTool, Send, Trophy, Truck } from "lucide-react";
 import { AMBER, GREEN, GREEN_DARK, RANGES, RANGE_COLORS, RANGE_TINT, RUBIS_LOGO, rangeLabel } from "@/lib/brand";
-import { fmtKES } from "@/lib/utils";
+import { fmtKES, signingDate } from "@/lib/utils";
 import { Badge, ProductThumb } from "../ui";
 import { ToastView, useToast } from "../toast";
 import { DeliveryBanner, DeliveryCalendar } from "../delivery";
@@ -368,6 +368,13 @@ export function BranchManagerView({
                       </div>
                     </>
                   )}
+                  <label className="text-[11px] text-gray-500 font-semibold">Date</label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={signingDate()}
+                    className="w-full border border-gray-200 bg-gray-50 rounded-lg px-3 py-2 text-sm mt-1 mb-3"
+                  />
                   <SignaturePad onChange={setOrderSignature} />
                   {!orderSignature && (
                     <div className="text-[11px] text-amber-600 mt-1">Signature required before placing the order.</div>

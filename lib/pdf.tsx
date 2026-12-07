@@ -1,4 +1,5 @@
 import "server-only";
+import { signingDate } from "@/lib/utils";
 import React from "react";
 import { Document, Page, View, Text, Image, Link, StyleSheet, renderToBuffer } from "@react-pdf/renderer";
 import { RANGES, RANGE_COLORS, PURE_LOGO, ENJOY_LOGO, rangeLabel } from "@/lib/brand";
@@ -372,7 +373,7 @@ export async function renderOrderSummaryPdf(
         </View>
 
         <DetailRow label="LPO number" value={orderRef} />
-        <DetailRow label="Date" value={new Date().toISOString().slice(0, 10)} />
+        <DetailRow label="Date" value={signingDate()} />
         <DetailRow label="Placed by" value={placedByName} />
         <DetailRow label="Function" value={placedByFunction} />
         {deliveryAddress ? <DetailRow label="Delivery address" value={deliveryAddress} /> : null}
@@ -405,7 +406,7 @@ export async function renderOrderSummaryPdf(
 
         {signatureUrl ? (
           <View style={{ marginTop: 10 }}>
-            <Text style={[styles.summaryLabel, { marginBottom: 4 }]}>SIGNED</Text>
+            <Text style={[styles.summaryLabel, { marginBottom: 4 }]}>SIGNED ON {signingDate().toUpperCase()}</Text>
             {/* eslint-disable-next-line jsx-a11y/alt-text */}
             <Image src={signatureUrl} style={{ maxWidth: 180, borderRadius: 4 }} />
           </View>

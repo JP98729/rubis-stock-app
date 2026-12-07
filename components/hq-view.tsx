@@ -1,5 +1,6 @@
 "use client";
 
+import { signingDate } from "@/lib/utils";
 import { useState } from "react";
 import type { Audience } from "@prisma/client";
 import { Send, CheckCircle2, Package } from "lucide-react";
@@ -218,7 +219,7 @@ export function HqView({
             />
           </label>
           <div>
-            <span className="text-[11px] text-gray-500 font-medium">Sign to confirm</span>
+            <span className="text-[11px] text-gray-500 font-medium">Sign to confirm — {signingDate()}</span>
             <SignaturePad onChange={setOrderSignature} />
             {!orderSignature && (
               <div className="text-[11px] text-amber-600 mt-1">Signature required before placing the order.</div>
