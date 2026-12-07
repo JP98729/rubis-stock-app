@@ -9,6 +9,20 @@ import "server-only";
  * by `default_code` exactly (confirmed by hand against je-jo-nutbar.odoo.com), so
  * this is a static lookup rather than a live search on every sync.
  */
+/**
+ * Order-line price (KES, before VAT) where the branch price differs from the product's
+ * Odoo list price. The Pure packs list at 200 in Odoo; Rubis branches pay 60, the same as
+ * the Enjoy packs. SKUs not listed here are priced by Odoo as usual.
+ */
+const BRANCH_PRICE_BY_SKU: Record<string, number> = {
+  "P/CAR/60/01": 60,
+  "P/CAR/60/02": 60,
+  "P/CAR/60/03": 60,
+  "P/CAR/60/04": 60,
+  "P/CAR/60/05": 60,
+  "P/CAR/60/06": 60,
+};
+
 const SKU_TO_ODOO_PRODUCT_ID: Record<string, number> = {
   "C/ROA/60/01/RU": 524,
   "C/ROA/60/02/RU": 525,
@@ -240,7 +254,15 @@ export async function createDraftSalesOrder(
 
     const orderLines = items
       .filter((i) => i.reorder > 0 && SKU_TO_ODOO_PRODUCT_ID[i.sku])
-      .map((i) => [0, 0, { product_id: SKU_TO_ODOO_PRODUCT_ID[i.sku], product_uom_qty: i.reorder }]);
+      .map((i) => [
+        0,
+        0,
+        {
+          product_id: SKU_TO_ODOO_PRODUCT_ID[i.sku],
+          product_uom_qty: i.reorder,
+          ...(i.sku in BRANCH_PRICE_BY_SKU ? { price_unit: BRANCH_PRICE_BY_SKU[i.sku] } : {}),
+        },
+      ]);
     if (orderLines.length === 0) return null;
 
     const id = await jsonRpc<number>(auth.url, "object", "execute_kw", [
