@@ -41,7 +41,7 @@ describe("createDraftSalesOrder", () => {
   });
 
   it("makes no order for a branch without a contact in Pure Nutritions", async () => {
-    expect(await createDraftSalesOrder(58, [{ sku: "P/CAR/60/01", reorder: 1 }])).toBeNull();
+    expect(await createDraftSalesOrder(999, [{ sku: "P/CAR/60/01", reorder: 1 }])).toBeNull();
     expect(calls).toHaveLength(0);
   });
 });

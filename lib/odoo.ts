@@ -27,8 +27,8 @@ const SKU_TO_ODOO_PRODUCT_ID: Record<string, number> = {
 /**
  * Each branch's customer contact in Pure Nutritions, by the app's store id. The ids in
  * Store.odooPartnerId are the old Je & Jo contacts, which can't be used on these orders.
- * Missing: 58 (Narok), because three Narok branches share two contacts. A branch that
- * isn't listed still sends its order by email, only without the Odoo quotation.
+ * A branch that isn't listed (a newly added one) still sends its order by email, only
+ * without the Odoo quotation.
  */
 const STORE_TO_ODOO_CUSTOMER_ID: Record<number, number> = {
   1: 2849, // Eldama Ravine Codo
@@ -88,6 +88,7 @@ const STORE_TO_ODOO_CUSTOMER_ID: Record<number, number> = {
   55: 2838, // Barnabus Coco
   56: 2847, // Delamere Coco
   57: 2917, // Milimani Coco
+  58: 5943, // Narok Coco, +254 720 876920
   59: 2825, // Narok Coco
   60: 2855, // Enkara Junction Coco
   61: 2928, // Narok Coco
