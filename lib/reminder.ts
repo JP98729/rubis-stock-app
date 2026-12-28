@@ -1,6 +1,9 @@
 /** Branches are alerted on the last 2 days of the month: this many days before the stocktake, and on the day. */
 export const REMINDER_DAYS_BEFORE = 1;
 
+/** The WhatsApp list opens one day before the first email, so there is time to send the messages. */
+const WHATSAPP_DAYS_BEFORE = REMINDER_DAYS_BEFORE + 1;
+
 /** How long into the new month branches that missed the count are still chased. */
 const CHASE_DAYS_AFTER = 7;
 
@@ -47,7 +50,7 @@ export function latestStocktakeDay(now = new Date()): string {
   return lastDayOf(year, month).getUTCDate() === day ? today : lastDayOf(year, month - 1).toISOString().slice(0, 10);
 }
 
-export type StocktakeRound = { date: string; dateLabel: string; when: "before" | "today" | "after" };
+export type StocktakeRound = { date: string; dateLabel: string; when: "before" | "eve" | "today" | "after" };
 
 /** The month-end count branches should be reminded of now, or null in the middle of the month. */
 export function currentStocktakeRound(now = new Date()): StocktakeRound | null {
@@ -55,11 +58,11 @@ export function currentStocktakeRound(now = new Date()): StocktakeRound | null {
   const late = day <= CHASE_DAYS_AFTER;
   const last = late ? lastDayOf(year, month - 1) : lastDayOf(year, month);
   const daysLeft = last.getUTCDate() - day;
-  if (!late && daysLeft > REMINDER_DAYS_BEFORE) return null;
+  if (!late && daysLeft > WHATSAPP_DAYS_BEFORE) return null;
   return {
     date: last.toISOString().slice(0, 10),
     dateLabel: longDate(last),
-    when: late ? "after" : daysLeft === 0 ? "today" : "before",
+    when: late ? "after" : daysLeft === 0 ? "today" : daysLeft === 1 ? "eve" : "before",
   };
 }
 
@@ -87,7 +90,8 @@ export function groupByPhone(stores: Array<{ name: string; phone: string }>) {
 /** wa.me link that opens WhatsApp with the reminder filled in; the manager taps Send. */
 export function whatsAppReminderLink(contact: ReminderContact, round: StocktakeRound): string {
   const line = {
-    before: `The month-end stock count is tomorrow, ${round.dateLabel}. You can count today or tomorrow.`,
+    before: `The month-end stock count is on ${longDate(new Date(`${countOpensOn(round.date)}T00:00:00Z`))} and ${round.dateLabel}. Please count your stock on one of these two days.`,
+    eve: `The month-end stock count is tomorrow, ${round.dateLabel}. You can count today or tomorrow.`,
     today: `Today, ${round.dateLabel}, is the month-end stock count. Please count your stock and submit it before the day ends.`,
     after: `We have not received your month-end stock count of ${round.dateLabel} yet. Please count your stock and submit it today.`,
   }[round.when];

@@ -36,9 +36,10 @@ describe("stocktake day", () => {
 
 describe("currentStocktakeRound", () => {
   const round = (iso: string) => currentStocktakeRound(new Date(iso));
-  it("runs from the day before until a week after month end", () => {
-    expect(round("2026-12-29T05:00:00Z")).toBeNull();
-    expect(round("2026-12-30T05:00:00Z")).toMatchObject({ date: "2026-12-31", when: "before" });
+  it("runs from 2 days before until a week after month end", () => {
+    expect(round("2026-12-28T05:00:00Z")).toBeNull();
+    expect(round("2026-12-29T05:00:00Z")).toMatchObject({ date: "2026-12-31", when: "before" });
+    expect(round("2026-12-30T05:00:00Z")).toMatchObject({ date: "2026-12-31", when: "eve" });
     expect(round("2026-12-31T05:00:00Z")).toMatchObject({ date: "2026-12-31", when: "today" });
     expect(round("2027-01-01T05:00:00Z")).toMatchObject({ date: "2026-12-31", when: "after" });
     expect(round("2027-01-07T05:00:00Z")).toMatchObject({ date: "2026-12-31", when: "after" });
@@ -84,4 +85,12 @@ describe("latestStocktakeDay", () => {
 it("accepts counts on both of the last 2 days", () => {
   expect(countOpensOn("2026-12-31")).toBe("2026-12-30");
   expect(countOpensOn("2027-02-28")).toBe("2027-02-27");
+});
+
+it("names both count days in the first WhatsApp message", () => {
+  const text = (iso: string) =>
+    decodeURIComponent(whatsAppReminderLink({ phone: "254712345678", stores: ["Rubis A"] }, currentStocktakeRound(new Date(iso))!));
+  expect(text("2026-12-29T05:00:00Z")).toContain("on Wednesday, 30 December 2026 and Thursday, 31 December 2026");
+  expect(text("2026-12-29T05:00:00Z")).not.toContain("tomorrow");
+  expect(text("2026-12-30T05:00:00Z")).toContain("tomorrow");
 });
