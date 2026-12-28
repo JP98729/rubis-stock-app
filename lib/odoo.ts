@@ -62,7 +62,6 @@ const STORE_TO_ODOO_CUSTOMER_ID: Record<number, number> = {
   29: 2875, // Kaunda Coco
   30: 2877, // Kenya Cinema Coco
   31: 2878, // Kenyatta Codo
-  32: 2885, // Kimbo Codo
   33: 2889, // Koinange Codo
   34: 2890, // Ktda Coco
   35: 2896, // Lavington Coco
@@ -117,7 +116,7 @@ const STORE_TO_ODOO_CUSTOMER_ID: Record<number, number> = {
   84: 2859, // Gikambura Coco
   85: 2867, // Juja
   86: 2883, // Kikuyu Bridge Coco
-  87: 2885, // Kimbo (replaces store 32, same contact)
+  87: 2885, // Kimbo
 };
 
 function odooConfig() {
