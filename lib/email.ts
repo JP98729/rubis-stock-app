@@ -991,17 +991,24 @@ export async function sendCourierStatusEmail(
 }
 
 /**
- * Early warning of the month-end stocktake, one email per branch so no branch sees
+ * Month-end stocktake reminder (3 days early, or on the day itself), one email per branch so no branch sees
  * another's address. Throws if the send is rejected, so the caller can retry.
  */
 export async function sendStocktakeReminderEmails(
   branches: Array<{ name: string; email: string }>,
   dateLabel: string,
-  monthKey: string
+  monthKey: string,
+  when: "early" | "today" = "early"
 ): Promise<{ sent: number; failed: number }> {
   if (!process.env.RESEND_API_KEY) throw new Error("RESEND_API_KEY is not set.");
 
-  const subject = `Reminder: stocktake on ${dateLabel}`;
+  const today = when === "today";
+  const subject = today ? `Today: month-end stocktake, ${dateLabel}` : `Reminder: stocktake on ${dateLabel}`;
+  const heading = today ? "Stocktake today" : "Stocktake in 3 days";
+  const intro = today ? "Today is the month-end stocktake:" : "The month-end stocktake is on";
+  const ask = today
+    ? "Please count your stock and submit it in the app before the day ends, so your next order matches what is on your shelf."
+    : "Please make sure your branch counts its stock on that day, so your next order matches what is on your shelf.";
   const link = "https://rubis-stock-app.vercel.app/branch";
   const emails = branches.map((b) => {
     const name = b.name.trim();
@@ -1010,15 +1017,15 @@ export async function sendStocktakeReminderEmails(
       to: b.email,
       replyTo: NOTIFY_EMAIL,
       subject,
-      text: `Dear Branch Manager, ${name}\n\nThe month-end stocktake is in 3 days, on ${dateLabel}.\nPlease make sure your branch counts its stock on that day, so your next order matches what is on your shelf.\n\nOpen the app: ${link}\n\nPure Nutritions`,
+      text: `Dear Branch Manager, ${name}\n\n${intro} ${dateLabel}.\n${ask}\n\nOpen the app: ${link}\n\nPure Nutritions`,
       html: `
 <div style="background:${BG};padding:24px;font-family:Arial,Helvetica,sans-serif;">
   <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid ${BORDER};border-radius:12px;overflow:hidden;">
-    <div style="background:${GREEN_DARK};color:#ffffff;padding:18px 20px;font-size:18px;font-weight:700;">Stocktake in 3 days</div>
+    <div style="background:${GREEN_DARK};color:#ffffff;padding:18px 20px;font-size:18px;font-weight:700;">${heading}</div>
     <div style="padding:20px;color:${INK};font-size:14px;line-height:1.6;">
       <p>Dear Branch Manager, <strong>${esc(name)}</strong></p>
-      <p>The month-end stocktake is on <strong>${dateLabel}</strong>.</p>
-      <p>Please make sure your branch counts its stock on that day, so your next order matches what is on your shelf.</p>
+      <p>${intro} <strong>${dateLabel}</strong>.</p>
+      <p>${ask}</p>
       <p style="text-align:center;margin:20px 0;">
         <a href="${link}" style="display:inline-block;font-weight:700;color:#ffffff;background:${GREEN_DARK};border-radius:8px;padding:12px 20px;text-decoration:none;">Open the stock app</a>
       </p>
@@ -1038,7 +1045,7 @@ export async function sendStocktakeReminderEmails(
     const chunk = emails.slice(i, i + 100);
     const { data, error } = await resend.batch.send(chunk, {
       batchValidation: "permissive",
-      idempotencyKey: `stocktake-reminder-${monthKey}-${i}`,
+      idempotencyKey: `stocktake-reminder-${monthKey}-${today ? "today-" : ""}${i}`,
     });
     if (error) throw new Error(error.message || "Resend rejected the stocktake reminder.");
     const rejected = data?.errors ?? [];

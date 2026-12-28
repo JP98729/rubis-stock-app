@@ -6,6 +6,7 @@ import { GREEN } from "@/lib/brand";
 import { ToastView, useToast } from "../toast";
 import { DeliveryCalendar } from "../delivery";
 import type { SpotlightRow } from "../spotlight";
+import { CountReminders } from "./count-reminders";
 import { Dashboard } from "./dashboard";
 import { OrderSummary } from "./order-summary";
 import { ProductionPlan } from "./production-plan";
@@ -80,7 +81,12 @@ export function ManagerView(props: {
       )}
       {tab === "orders" && <OrderSummary orders={props.orders} />}
       {tab === "production" && <ProductionPlan rows={props.production} />}
-      {tab === "alerts" && <Alerts data={props.alerts} />}
+      {tab === "alerts" && (
+        <>
+          <CountReminders rows={props.storeRows} />
+          <Alerts data={props.alerts} />
+        </>
+      )}
       {tab === "delivery" && <DeliveryCalendar today={props.today} />}
       {tab === "stores" && <StoresTable rows={props.storeRows} onToast={showToast} />}
       {tab === "products" && <ProductsTable products={props.products} onToast={showToast} />}
