@@ -2,7 +2,7 @@ import "server-only";
 import { fmtKES, signingDate } from "@/lib/utils";
 import { longDate } from "@/lib/reminder";
 import type { StockSummary } from "@/lib/summary";
-import { RANGES, RANGE_COLORS, PURE_LOGO, ENJOY_LOGO, COURIER_PICKUP_ADDRESS, courierNameForCounty, courierFeeKES, rangeLabel, countPacks, packLine, COLLECT_TITLE, type PackToCollect } from "@/lib/brand";
+import { RANGES, RANGE_COLORS, COURIER_PICKUP_ADDRESS, courierNameForCounty, courierFeeKES, rangeLabel, countPacks, packLine, COLLECT_TITLE, type PackToCollect } from "@/lib/brand";
 import { renderStocktakeSummaryPdf, renderMovementSummaryPdf, renderOrderSummaryPdf, renderStockSummaryPdf } from "@/lib/pdf";
 
 const NOTIFY_EMAIL = "info@pure-nutritions.com";
@@ -21,6 +21,11 @@ function courierCcForCounty(county: string): string {
 export const PICKUP_ADDRESS = COURIER_PICKUP_ADDRESS;
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || "Rubis Enjoy <onboarding@resend.dev>";
 const MERCHANDISER_VISIT_FEE_KES = 300;
+
+/** Mail programs such as Gmail don't show pictures built into the text, so emails link to the files in public/email. */
+const APP_URL = process.env.APP_BASE_URL || "https://rubis-stock-app.vercel.app";
+const PURE_LOGO = `${APP_URL}/email/pure.jpg`;
+const ENJOY_LOGO = `${APP_URL}/email/enjoy.jpg`;
 
 const GREEN = "#5E7D1F";
 const GREEN_DARK = "#4A6318";
@@ -575,7 +580,7 @@ export async function sendManualOrderEmail(
     </div>
     <div style="padding:20px 24px;">
       <div style="background:${BG};border-radius:8px;padding:10px 14px;margin-bottom:14px;display:flex;justify-content:space-between;font-size:12px;">
-        <span style="color:${MUTED};">Order ref <strong style="color:${INK};font-family:monospace;">${esc(orderRef)}</strong></span>
+        <span style="color:${MUTED};">Order ref <strong style="color:${INK};font-family:monospace;">${esc(orderRef)}</strong> &middot; </span>
         <span style="color:${MUTED};">${esc(timestamp)}</span>
       </div>
       <div style="font-size:13px;color:${INK};margin-bottom:14px;"><span style="color:${MUTED};">Placed by:</span> <strong>${esc(placedByName)}</strong> <span style="color:${MUTED};">(${esc(placedByFunction)})</span></div>
@@ -724,7 +729,7 @@ export async function sendLpoUploadEmail(
     </div>
     <div style="padding:20px 24px;">
       <div style="background:${BG};border-radius:8px;padding:10px 14px;margin-bottom:14px;display:flex;justify-content:space-between;font-size:12px;">
-        <span style="color:${MUTED};">Order ref <strong style="color:${INK};font-family:monospace;">${esc(orderRef)}</strong></span>
+        <span style="color:${MUTED};">Order ref <strong style="color:${INK};font-family:monospace;">${esc(orderRef)}</strong> &middot; </span>
         <span style="color:${MUTED};">${esc(timestamp)}</span>
       </div>
       <a href="${fileUrl}" style="display:inline-block;font-size:13px;font-weight:600;color:${GREEN_DARK};background:#F3F6E8;border-radius:8px;padding:10px 14px;text-decoration:none;margin-bottom:16px;">📄 View uploaded LPO (${esc(filename)})</a>
