@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "./prisma";
-import { RANGES, courierFeeKES } from "./brand";
+import { RANGES, courierFeeKES, minStockFor } from "./brand";
 import { storeCodeFor } from "./codes";
 import {
   computeStoreStock,
@@ -148,7 +148,7 @@ function toStoreDTO(s: StoreRow): StoreDTO {
  */
 export async function getAllStoreStock(products: ProductDTO[]): Promise<Record<number, StoreStock>> {
   const [stores, stocktakes, movements] = await Promise.all([
-    prisma.store.findMany({ select: { id: true }, orderBy: { id: "asc" } }),
+    prisma.store.findMany({ select: { id: true, county: true }, orderBy: { id: "asc" } }),
     prisma.stocktake.findMany({
       select: { id: true, storeId: true, date: true, createdAt: true },
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
@@ -186,13 +186,15 @@ export async function getAllStoreStock(products: ProductDTO[]): Promise<Record<n
     out[s.id] = computeStoreStock(
       products,
       latest ? [{ date: latest.date, createdAt: latest.createdAt, items: itemsByStocktake.get(latest.id) ?? [] }] : [],
-      movementsByStore.get(s.id) ?? []
+      movementsByStore.get(s.id) ?? [],
+      minStockFor(s.county)
     );
   }
   return out;
 }
 
 export async function getStoreStock(storeId: number, products: ProductDTO[]): Promise<StoreStock> {
+  const store = await prisma.store.findUnique({ where: { id: storeId }, select: { county: true } });
   const latest = await prisma.stocktake.findFirst({
     where: { storeId },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
@@ -209,7 +211,8 @@ export async function getStoreStock(storeId: number, products: ProductDTO[]): Pr
   return computeStoreStock(
     products,
     latest ? [{ date: latest.date, createdAt: latest.createdAt, items: latest.items }] : [],
-    movements.map((m) => ({ sku: m.sku ?? "", type: m.type as MovementTypeName, qty: m.qty, date: m.date }))
+    movements.map((m) => ({ sku: m.sku ?? "", type: m.type as MovementTypeName, qty: m.qty, date: m.date })),
+    minStockFor(store?.county ?? "")
   );
 }
 

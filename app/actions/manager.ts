@@ -9,7 +9,7 @@ import { requireRole } from "@/lib/session";
 import { genMerchCode, normalizeCode, storeCodeFor } from "@/lib/codes";
 import { renderStocktakeSummaryPdf } from "@/lib/pdf";
 import { uploadFile } from "@/lib/storage";
-import { MIN_STOCK } from "@/lib/brand";
+import { minStockFor } from "@/lib/brand";
 import type { RoleCodeType } from "@prisma/client";
 
 export type SimpleResult = { ok: true } | { ok: false; error: string };
@@ -260,7 +260,7 @@ export async function sendStocktakeWhatsApp(stocktakeId: string, phoneOverride?:
         })),
         competitors,
       },
-      MIN_STOCK
+      minStockFor(st.store.county)
     );
   } catch (e) {
     return { ok: false, error: "Couldn't generate the receipt PDF. (" + (e instanceof Error ? e.message : String(e)) + ")" };

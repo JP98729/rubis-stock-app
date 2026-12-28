@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { minStockFor } from "./brand";
 import { computeStoreStock, computeMonthlySalesLeaderboard, type StockProduct } from "./stock";
 
 const products: StockProduct[] = [
@@ -23,6 +24,18 @@ describe("computeStoreStock", () => {
     const res = computeStoreStock(products, [], []);
     expect(row(res, "B").target).toBe(4);
     expect(row(res, "B").reorder).toBe(12);
+  });
+
+  it("tops up to 6 in Nairobi and 12 in the other counties", () => {
+    const six = [{ ...products[1], sku: "S", target: 6 }];
+    const count = [{ date: "2026-08-01", createdAt: "2026-08-01", items: [{ sku: "S", shelfQty: 5, backStock: 0, expired: 0, damaged: 0 }] }];
+    const reorder = (county: string) => row(computeStoreStock(six, count, [], minStockFor(county)), "S").reorder;
+    expect(reorder("Nairobi")).toBe(1);
+    expect(reorder(" nairobi ")).toBe(1);
+    expect(reorder("Mombasa")).toBe(7);
+    expect(reorder("Unknown")).toBe(7);
+    const six6 = computeStoreStock(six, [{ ...count[0], items: [{ ...count[0].items[0], shelfQty: 6 }] }], [], minStockFor("Nairobi"));
+    expect(row(six6, "S")).toMatchObject({ reorder: 0, belowMinimum: false });
   });
 
   it("never reorders a product that isn't currently made", () => {

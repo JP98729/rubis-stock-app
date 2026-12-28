@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle, Bell, Gift, Search } from "lucide-react";
-import { AMBER, MIN_STOCK, RED } from "@/lib/brand";
+import { AMBER, MIN_STOCK, MIN_STOCK_NAIROBI, RED } from "@/lib/brand";
 import { Badge } from "../ui";
 import type { AlertItem, AlertsData, CheckItem } from "./types";
 
@@ -66,7 +66,7 @@ export function Alerts({ data }: { data: AlertsData }) {
   return (
     <div className="flex flex-col gap-4">
       <Section title="Out of stock" icon={AlertTriangle} color={RED} items={data.outOfStock} />
-      <Section title={`Below minimum (${MIN_STOCK} units)`} icon={AlertTriangle} color={AMBER} items={data.belowMinimum} />
+      <Section title={`Below minimum (Nairobi ${MIN_STOCK_NAIROBI}, other counties ${MIN_STOCK})`} icon={AlertTriangle} color={AMBER} items={data.belowMinimum} />
       <Section title="Expired stock reported" icon={AlertTriangle} color={AMBER} items={data.expiry} />
       <Section title="Damaged stock reported" icon={AlertTriangle} color={AMBER} items={data.damaged} />
       <Section title="Never stocktaken (seed data)" icon={Bell} color="#6b7280" items={data.noStocktake} />

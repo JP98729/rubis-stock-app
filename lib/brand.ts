@@ -39,7 +39,11 @@ export function rangeLabel(range: string): string {
   const subtitle = RANGE_SUBTITLE[range];
   return subtitle ? `${range} (${subtitle})` : range;
 }
-export const MIN_STOCK = 12; // every branch must hold at least this many units of every SKU, regardless of target
+/** Fewest packs of each flavour a branch must hold, regardless of target. Nairobi is restocked faster, so it needs less. */
+export const MIN_STOCK = 12;
+export const MIN_STOCK_NAIROBI = 6;
+export const minStockFor = (county: string) =>
+  county.trim().toLowerCase() === "nairobi" ? MIN_STOCK_NAIROBI : MIN_STOCK;
 
 /** All 47 official Kenya counties, alphabetical — used for the branch's county picker. */
 export const KENYA_COUNTIES = [

@@ -49,7 +49,7 @@ export function OrderSummary({ orders }: { orders: StoreOrder[] }) {
             r.flavour,
             r.sku,
             String(r.current),
-            String(r.target),
+            String(r.current + r.reorder),
             String(r.reorder),
             String(r.reorder * r.price),
           ])
@@ -112,7 +112,7 @@ export function OrderSummary({ orders }: { orders: StoreOrder[] }) {
                             <tr key={r.sku} className="border-t border-gray-50">
                               <td className="py-1.5">{r.flavour}</td>
                               <td className="py-1.5">{r.current}</td>
-                              <td className="py-1.5">{r.target}</td>
+                              <td className="py-1.5">{r.current + r.reorder}</td>
                               <td className="py-1.5 font-semibold" style={{ color: AMBER }}>
                                 {r.reorder}
                               </td>

@@ -66,7 +66,9 @@ const EARLIEST = "0000-00-00";
 export function computeStoreStock(
   products: StockProduct[],
   stocktakes: StockStocktake[],
-  movements: StockMovement[]
+  movements: StockMovement[],
+  /** The branch's own minimum, see minStockFor(). */
+  minStock: number = MIN_STOCK
 ): StoreStock {
   const sorted = [...stocktakes].sort((a, b) => {
     if (a.date !== b.date) return a.date < b.date ? 1 : -1;
@@ -115,9 +117,9 @@ export function computeStoreStock(
     const s = stock[p.sku];
     const current = Math.max(0, s.shelf || 0) + Math.max(0, s.back || 0);
     const target = p.target;
-    const effectiveTarget = Math.max(target, MIN_STOCK);
+    const effectiveTarget = Math.max(target, minStock);
     const reorder = p.unavailable ? 0 : Math.max(0, effectiveTarget - current);
-    const belowMinimum = current < MIN_STOCK;
+    const belowMinimum = current < minStock;
     return {
       ...p,
       current,

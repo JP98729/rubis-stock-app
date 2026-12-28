@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AMBER, MIN_STOCK, RANGES, RANGE_COLORS, RANGE_TINT, canOrder, rangeLabel } from "@/lib/brand";
+import { AMBER, MIN_STOCK, MIN_STOCK_NAIROBI, RANGES, RANGE_COLORS, RANGE_TINT, canOrder, rangeLabel } from "@/lib/brand";
 import { fmtKES } from "@/lib/utils";
 import { Badge, ProductThumb, RangeName } from "../ui";
 import { setTarget } from "@/app/actions/manager";
@@ -40,8 +40,9 @@ export function ProductsTable({ products, onToast }: { products: ProductDTO[]; o
         rows={listRows}
       />
       <div className="text-xs rounded-lg px-3 py-2 print:hidden" style={{ background: "#FEF6F5", color: "#C0392B" }}>
-        Every branch is enforced to hold at least <strong>{MIN_STOCK} units</strong> of every product, regardless of the
-        target set below — if a target is set lower than {MIN_STOCK}, the reorder calculation still tops up to {MIN_STOCK}.
+        Every branch must hold at least <strong>{MIN_STOCK_NAIROBI} packs</strong> of each flavour in Nairobi and{" "}
+        <strong>{MIN_STOCK} packs</strong> in the other counties. If the target below is
+        higher than a branch&apos;s minimum, the target is used.
       </div>
       <div className="text-xs rounded-lg px-3 py-2 flex items-center gap-1 flex-wrap print:hidden" style={{ background: "#FFFBEB", color: "#B45309" }}>
         <span>Products marked</span> <Badge color={AMBER}>Not currently made</Badge>
@@ -94,15 +95,15 @@ export function ProductsTable({ products, onToast }: { products: ProductDTO[]; o
                         <td className="py-2 px-4">
                           <input
                             type="number"
-                            min={MIN_STOCK}
+                            min={MIN_STOCK_NAIROBI}
                             value={val}
                             onChange={(e) => save(p.sku, Math.max(0, parseInt(e.target.value) || 0))}
                             className={`border rounded-lg px-2 py-1 text-sm w-20 ${
-                              val < MIN_STOCK ? "border-red-300 bg-red-50" : "border-gray-300"
+                              val < MIN_STOCK_NAIROBI ? "border-red-300 bg-red-50" : "border-gray-300"
                             }`}
                           />
-                          {val < MIN_STOCK && (
-                            <div className="text-[10px] text-red-500 mt-0.5">Floored to {MIN_STOCK} in reorder calc</div>
+                          {val < MIN_STOCK_NAIROBI && (
+                            <div className="text-[10px] text-red-500 mt-0.5">The minimum above is used instead</div>
                           )}
                         </td>
                       </tr>
