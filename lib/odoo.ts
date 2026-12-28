@@ -117,6 +117,7 @@ const STORE_TO_ODOO_CUSTOMER_ID: Record<number, number> = {
   84: 2859, // Gikambura Coco
   85: 2867, // Juja
   86: 2883, // Kikuyu Bridge Coco
+  87: 2885, // Kimbo (replaces store 32, same contact)
 };
 
 function odooConfig() {
