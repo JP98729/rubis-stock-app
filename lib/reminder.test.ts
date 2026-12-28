@@ -1,24 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { currentStocktakeRound, groupByPhone, kenyanMobile, latestStocktakeDay, stocktakeReminder, whatsAppReminderLink } from "./reminder";
+import { countOpensOn, currentStocktakeRound, groupByPhone, kenyanMobile, latestStocktakeDay, stocktakeReminder, whatsAppReminderLink } from "./reminder";
 
 const at = (iso: string) => stocktakeReminder(new Date(iso));
 
 describe("stocktakeReminder", () => {
-  it("is due 3 days before the last day of the month", () => {
-    expect(at("2026-12-28T05:00:00Z").due).toBe(true); // 31 days
-    expect(at("2026-11-27T05:00:00Z").due).toBe(true); // 30 days
-    expect(at("2027-02-25T05:00:00Z").due).toBe(true); // 28 days
-    expect(at("2028-02-26T05:00:00Z").due).toBe(true); // leap year
+  it("is due the day before the last day of the month", () => {
+    expect(at("2026-12-30T05:00:00Z").due).toBe(true); // 31 days
+    expect(at("2026-11-29T05:00:00Z").due).toBe(true); // 30 days
+    expect(at("2027-02-27T05:00:00Z").due).toBe(true); // 28 days
+    expect(at("2028-02-28T05:00:00Z").due).toBe(true); // leap year
   });
 
   it("is not due on other days", () => {
-    expect(at("2026-12-27T05:00:00Z").due).toBe(false);
+    expect(at("2026-12-28T05:00:00Z").due).toBe(false);
     expect(at("2026-12-29T05:00:00Z").due).toBe(false);
     expect(at("2026-12-31T05:00:00Z").due).toBe(false);
   });
 
   it("uses the date in Kenya and names the stocktake day", () => {
-    const r = at("2026-12-27T22:00:00Z"); // already the 28th in Nairobi
+    const r = at("2026-12-29T22:00:00Z"); // already the 30th in Nairobi
     expect(r.due).toBe(true);
     expect(r.monthKey).toBe("2026-12");
     expect(r.dateLabel).toContain("31 December 2026");
@@ -36,9 +36,9 @@ describe("stocktake day", () => {
 
 describe("currentStocktakeRound", () => {
   const round = (iso: string) => currentStocktakeRound(new Date(iso));
-  it("runs from 3 days before until a week after month end", () => {
-    expect(round("2026-12-27T05:00:00Z")).toBeNull();
-    expect(round("2026-12-28T05:00:00Z")).toMatchObject({ date: "2026-12-31", when: "before" });
+  it("runs from the day before until a week after month end", () => {
+    expect(round("2026-12-29T05:00:00Z")).toBeNull();
+    expect(round("2026-12-30T05:00:00Z")).toMatchObject({ date: "2026-12-31", when: "before" });
     expect(round("2026-12-31T05:00:00Z")).toMatchObject({ date: "2026-12-31", when: "today" });
     expect(round("2027-01-01T05:00:00Z")).toMatchObject({ date: "2026-12-31", when: "after" });
     expect(round("2027-01-07T05:00:00Z")).toMatchObject({ date: "2026-12-31", when: "after" });
@@ -79,4 +79,9 @@ describe("latestStocktakeDay", () => {
     expect(latestStocktakeDay(new Date("2026-12-28T05:00:00Z"))).toBe("2026-11-30");
     expect(latestStocktakeDay(new Date("2027-03-01T05:00:00Z"))).toBe("2027-02-28");
   });
+});
+
+it("accepts counts on both of the last 2 days", () => {
+  expect(countOpensOn("2026-12-31")).toBe("2026-12-30");
+  expect(countOpensOn("2027-02-28")).toBe("2027-02-27");
 });

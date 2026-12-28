@@ -998,24 +998,24 @@ export async function sendCourierStatusEmail(
 }
 
 /**
- * Month-end stocktake reminder (3 days early, or on the day itself), one email per branch so no branch sees
+ * Month-end stocktake reminder (the day before, or on the day itself), one email per branch so no branch sees
  * another's address. Throws if the send is rejected, so the caller can retry.
  */
 export async function sendStocktakeReminderEmails(
   branches: Array<{ name: string; email: string }>,
   dateLabel: string,
   monthKey: string,
-  when: "early" | "today" = "early"
+  when: "eve" | "today" = "eve"
 ): Promise<{ sent: number; failed: number }> {
   if (!process.env.RESEND_API_KEY) throw new Error("RESEND_API_KEY is not set.");
 
   const today = when === "today";
-  const subject = today ? `Today: month-end stocktake, ${dateLabel}` : `Reminder: stocktake on ${dateLabel}`;
-  const heading = today ? "Stocktake today" : "Stocktake in 3 days";
-  const intro = today ? "Today is the month-end stocktake:" : "The month-end stocktake is on";
+  const subject = today ? `Today: month-end stocktake, ${dateLabel}` : `Reminder: stocktake tomorrow, ${dateLabel}`;
+  const heading = today ? "Stocktake today" : "Stocktake tomorrow";
+  const intro = today ? "Today is the month-end stocktake:" : "The month-end stocktake is tomorrow:";
   const ask = today
     ? "Please count your stock and submit it in the app before the day ends, so your next order matches what is on your shelf."
-    : "Please make sure your branch counts its stock on that day, so your next order matches what is on your shelf.";
+    : "You can count today or tomorrow. Please submit it in the app, so your next order matches what is on your shelf.";
   const link = "https://rubis-stock-app.vercel.app/branch";
   const emails = branches.map((b) => {
     const name = b.name.trim();
@@ -1052,7 +1052,7 @@ export async function sendStocktakeReminderEmails(
     const chunk = emails.slice(i, i + 100);
     const { data, error } = await resend.batch.send(chunk, {
       batchValidation: "permissive",
-      idempotencyKey: `stocktake-reminder-${monthKey}-${today ? "today-" : ""}${i}`,
+      idempotencyKey: `stocktake-reminder-${monthKey}-${when}-${i}`,
     });
     if (error) throw new Error(error.message || "Resend rejected the stocktake reminder.");
     const rejected = data?.errors ?? [];

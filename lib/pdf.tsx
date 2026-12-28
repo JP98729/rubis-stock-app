@@ -486,8 +486,8 @@ export async function renderStockSummaryPdf(s: StockSummary): Promise<Buffer> {
           ))}
         </View>
         <Text style={styles.notes}>
-          Made on {signingDate()}. Stock and reorder figures cover only the branches that counted on or after the
-          month-end day.
+          Made on {signingDate()}. Stock and reorder figures cover only the branches that counted in the last 2
+          days of the month or later.
         </Text>
 
         {s.counted.length > 0 && (

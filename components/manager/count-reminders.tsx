@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { MessageCircle } from "lucide-react";
 import { AMBER, GREEN_DARK } from "@/lib/brand";
-import { currentStocktakeRound, groupByPhone, whatsAppReminderLink } from "@/lib/reminder";
+import { countOpensOn, currentStocktakeRound, groupByPhone, whatsAppReminderLink } from "@/lib/reminder";
 import { Badge } from "../ui";
 import type { StoreTableRow } from "./types";
 
@@ -23,7 +23,7 @@ export function CountReminders({ rows }: { rows: StoreTableRow[] }) {
 
   if (!round || !storageKey) return null;
 
-  const pending = rows.filter((r) => !r.lastStocktakeDate || r.lastStocktakeDate < round.date);
+  const pending = rows.filter((r) => !r.lastStocktakeDate || r.lastStocktakeDate < countOpensOn(round.date));
   const { contacts, unreachable } = groupByPhone(pending.map((r) => r.store));
 
   function markOpened(phone: string) {

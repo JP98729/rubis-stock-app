@@ -2,6 +2,7 @@ import { TopBar } from "@/components/top-bar";
 import { BranchLogin } from "@/components/login-forms";
 import { BranchManagerView } from "@/components/branch/branch-view";
 import { COUNT_START } from "@/lib/brand";
+import { countOpensOn } from "@/lib/reminder";
 import { requireRole } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import {
@@ -73,7 +74,7 @@ export default async function BranchPage() {
 
   const myRank = leaderboard.findIndex((r) => r.store.id === store.id);
   const today = todayStr();
-  const needsMonthEndCount = isLastDayOfMonth() && stock.lastStocktakeDate !== today;
+  const needsMonthEndCount = isLastDayOfMonth() && (stock.lastStocktakeDate ?? "") < countOpensOn(today);
 
   const audienceLabels = Object.fromEntries(msgs.messages.map((m) => [m.id, audienceLabel(m, stores)]));
 

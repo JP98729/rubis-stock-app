@@ -1,5 +1,5 @@
-/** How many days before the month-end stocktake the branch managers are emailed. */
-export const REMINDER_DAYS_BEFORE = 3;
+/** Branches are alerted on the last 2 days of the month: this many days before the stocktake, and on the day. */
+export const REMINDER_DAYS_BEFORE = 1;
 
 /** How long into the new month branches that missed the count are still chased. */
 const CHASE_DAYS_AFTER = 7;
@@ -32,6 +32,13 @@ export function stocktakeReminder(now = new Date()) {
     monthKey: today.slice(0, 7),
     dateLabel: longDate(last),
   };
+}
+
+/** First day on which a count is accepted for the month-end stocktake of `lastDay` ("YYYY-MM-DD"). */
+export function countOpensOn(lastDay: string): string {
+  const d = new Date(`${lastDay}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - REMINDER_DAYS_BEFORE);
+  return d.toISOString().slice(0, 10);
 }
 
 /** The latest month-end count day that has arrived (today, when today is the last day), "YYYY-MM-DD". */
@@ -80,7 +87,7 @@ export function groupByPhone(stores: Array<{ name: string; phone: string }>) {
 /** wa.me link that opens WhatsApp with the reminder filled in; the manager taps Send. */
 export function whatsAppReminderLink(contact: ReminderContact, round: StocktakeRound): string {
   const line = {
-    before: `The month-end stock count is on ${round.dateLabel}. Please count your stock on that day.`,
+    before: `The month-end stock count is tomorrow, ${round.dateLabel}. You can count today or tomorrow.`,
     today: `Today, ${round.dateLabel}, is the month-end stock count. Please count your stock and submit it before the day ends.`,
     after: `We have not received your month-end stock count of ${round.dateLabel} yet. Please count your stock and submit it today.`,
   }[round.when];

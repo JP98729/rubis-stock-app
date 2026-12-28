@@ -1,4 +1,5 @@
 import { canOrder } from "./brand";
+import { countOpensOn } from "./reminder";
 import type { StoreStock } from "./stock";
 
 export type SummaryStore = { id: number; name: string; county: string; type: string; phone: string };
@@ -23,8 +24,8 @@ export type StockSummary = {
 };
 
 /**
- * The month-end stock control in figures. Only branches that counted on or after the
- * month-end day are added up: older counts would make the totals look right when they aren't.
+ * The month-end stock control in figures. Only branches that counted from the day
+ * before month end are added up: older counts would make the totals look right when they aren't.
  * Stock covers every product; empty, low and reorder only the products branches can order.
  */
 export function buildStockSummary(
@@ -39,7 +40,7 @@ export function buildStockSummary(
   for (const store of stores) {
     const s = stock[store.id];
     const lastDate = s?.lastStocktakeDate ?? null;
-    if (!lastDate || lastDate < roundDate) {
+    if (!lastDate || lastDate < countOpensOn(roundDate)) {
       notCounted.push({ name: store.name.trim().replace(/\s+/g, " "), county: store.county, phone: store.phone, lastDate });
       continue;
     }

@@ -21,15 +21,15 @@ const store = (id: number) => ({ id, name: `Rubis ${id} `, county: "Nairobi", ty
 
 describe("buildStockSummary", () => {
   const s = buildStockSummary("2026-12-31", [store(1), store(2), store(3), store(4)], {
-    1: count("2026-12-31", 10, 0),
+    1: count("2026-12-30", 10, 0), // the day before counts too
     2: count("2027-01-01", 12, 12), // one day late still counts
-    3: count("2026-12-30", 5, 5),
+    3: count("2026-12-29", 5, 5), // too early
     4: computeStoreStock(products, [], []),
   });
 
   it("separates branches that counted from those that did not", () => {
     expect(s.counted.map((c) => c.name)).toEqual(["Rubis 1", "Rubis 2"]);
-    expect(s.notCounted).toMatchObject([{ name: "Rubis 3", lastDate: "2026-12-30" }, { name: "Rubis 4", lastDate: null }]);
+    expect(s.notCounted).toMatchObject([{ name: "Rubis 3", lastDate: "2026-12-29" }, { name: "Rubis 4", lastDate: null }]);
   });
 
   it("adds up counted branches only, without unavailable products", () => {
