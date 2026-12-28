@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, ClipboardList, CreditCard, Factory, LayoutDashboard, Package, Store as StoreIcon, Truck } from "lucide-react";
+import { Bell, ClipboardList, CreditCard, Factory, FileText, LayoutDashboard, Package, Store as StoreIcon, Truck } from "lucide-react";
 import { GREEN } from "@/lib/brand";
 import { ToastView, useToast } from "../toast";
 import { DeliveryCalendar } from "../delivery";
@@ -83,6 +83,14 @@ export function ManagerView(props: {
       {tab === "production" && <ProductionPlan rows={props.production} />}
       {tab === "alerts" && (
         <>
+          <a
+            href="/api/stock-summary"
+            target="_blank"
+            rel="noopener"
+            className="inline-flex items-center gap-1.5 mb-4 border border-gray-300 bg-white rounded-lg px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50 print:hidden"
+          >
+            <FileText size={14} /> Monthly stock control summary (PDF)
+          </a>
           <CountReminders rows={props.storeRows} />
           <Alerts data={props.alerts} />
         </>

@@ -1,7 +1,9 @@
 import "server-only";
-import { signingDate } from "@/lib/utils";
+import { fmtKES, signingDate } from "@/lib/utils";
+import { longDate } from "@/lib/reminder";
+import type { StockSummary } from "@/lib/summary";
 import { RANGES, RANGE_COLORS, PURE_LOGO, ENJOY_LOGO, COURIER_PICKUP_ADDRESS, courierNameForCounty, courierFeeKES, rangeLabel, countPacks, packLine, COLLECT_TITLE, type PackToCollect } from "@/lib/brand";
-import { renderStocktakeSummaryPdf, renderMovementSummaryPdf, renderOrderSummaryPdf } from "@/lib/pdf";
+import { renderStocktakeSummaryPdf, renderMovementSummaryPdf, renderOrderSummaryPdf, renderStockSummaryPdf } from "@/lib/pdf";
 
 const NOTIFY_EMAIL = "info@pure-nutritions.com";
 /** Courier service — CC'd on order notifications (Place Order / LPO upload) so they know what to deliver and where. */
@@ -1053,6 +1055,35 @@ export async function sendStocktakeReminderEmails(
     sent += chunk.length - rejected.length;
   }
   return { sent, failed: emails.length - sent };
+}
+
+/** The month-end stock control summary as a PDF, sent on the 1st. Throws if rejected, so the caller can retry. */
+export async function sendStockSummaryEmail(to: string[], s: StockSummary): Promise<void> {
+  if (!process.env.RESEND_API_KEY) throw new Error("RESEND_API_KEY is not set.");
+  const pdf = await renderStockSummaryPdf(s);
+  const lines = [
+    `Month-end count of ${longDate(new Date(`${s.roundDate}T00:00:00Z`))}.`,
+    `${s.counted.length} of ${s.totalStores} branches counted; ${s.notCounted.length} did not.`,
+    `${s.totals.storesWithGaps} of the counted branches have empty products.`,
+    `To reorder: ${s.totals.reorder} packs, ${fmtKES(s.totals.value)}.`,
+    "The full list is in the attached PDF.",
+  ];
+
+  const { Resend } = await import("resend");
+  const resend = new Resend(process.env.RESEND_API_KEY);
+  const { error } = await resend.emails.send(
+    {
+      from: FROM_EMAIL,
+      to,
+      replyTo: NOTIFY_EMAIL,
+      subject: `Rubis stock control summary, ${s.roundDate}: ${s.counted.length} of ${s.totalStores} counted`,
+      text: lines.join("\n"),
+      html: `<div style="font-family:Arial,Helvetica,sans-serif;color:${INK};font-size:14px;line-height:1.6;">${lines.map((l) => `<p style="margin:0 0 8px;">${esc(l)}</p>`).join("")}</div>`,
+      attachments: [{ filename: `Rubis stock control ${s.roundDate}.pdf`, content: pdf, contentType: "application/pdf" }],
+    },
+    { idempotencyKey: `stock-summary-${s.roundDate}` }
+  );
+  if (error) throw new Error(error.message || "Resend rejected the stock summary.");
 }
 
 /** Spreadsheet file for Excel. A leading =, +, - or @ is quoted so it isn't run as a formula. */

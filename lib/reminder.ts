@@ -8,7 +8,7 @@ function lastDayOf(year: number, month: number) {
   return new Date(Date.UTC(year, month, 0)); // month is 1-12, so day 0 of the next one
 }
 
-const longDate = (d: Date) =>
+export const longDate = (d: Date) =>
   d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 function kenyaToday(now: Date) {
@@ -32,6 +32,12 @@ export function stocktakeReminder(now = new Date()) {
     monthKey: today.slice(0, 7),
     dateLabel: longDate(last),
   };
+}
+
+/** The latest month-end count day that has arrived (today, when today is the last day), "YYYY-MM-DD". */
+export function latestStocktakeDay(now = new Date()): string {
+  const { today, year, month, day } = kenyaToday(now);
+  return lastDayOf(year, month).getUTCDate() === day ? today : lastDayOf(year, month - 1).toISOString().slice(0, 10);
 }
 
 export type StocktakeRound = { date: string; dateLabel: string; when: "before" | "today" | "after" };

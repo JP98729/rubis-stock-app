@@ -1,5 +1,7 @@
 import "server-only";
-import { signingDate } from "@/lib/utils";
+import { fmtKES, signingDate } from "@/lib/utils";
+import { longDate } from "@/lib/reminder";
+import type { StockSummary } from "@/lib/summary";
 import React from "react";
 import { Document, Page, View, Text, Image, Link, StyleSheet, renderToBuffer } from "@react-pdf/renderer";
 import { RANGES, RANGE_COLORS, PURE_LOGO, ENJOY_LOGO, rangeLabel } from "@/lib/brand";
@@ -420,4 +422,132 @@ export async function renderOrderSummaryPdf(
   );
 
   return renderToBuffer(doc);
+}
+
+type Column = { label: string; width?: number; right?: boolean };
+
+function SummaryTable({ columns, rows }: { columns: Column[]; rows: string[][] }) {
+  const cell = (c: Column) => ({
+    ...(c.width ? { width: c.width } : { flex: 1 }),
+    textAlign: c.right ? ("right" as const) : ("left" as const),
+    paddingRight: 6,
+  });
+  return (
+    <View style={{ marginBottom: 14 }}>
+      <View style={styles.tableHeaderRow} minPresenceAhead={40}>
+        {columns.map((c) => (
+          <Text key={c.label} style={[styles.tableHeaderCell, cell(c)]}>
+            {c.label.toUpperCase()}
+          </Text>
+        ))}
+      </View>
+      {rows.map((r, i) => (
+        <View key={i} style={styles.tableRow} wrap={false}>
+          {r.map((v, j) => (
+            <Text key={j} style={[styles.tableCell, cell(columns[j])]}>
+              {v}
+            </Text>
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const shortDate = (d: string) =>
+  new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** Month-end stock control of all branches: who counted, what is short, who still has to count. */
+export async function renderStockSummaryPdf(s: StockSummary): Promise<Buffer> {
+  const num = (n: number) => n.toLocaleString("en-US");
+  const figures: Array<[string, string]> = [
+    ["BRANCHES COUNTED", `${s.counted.length} of ${s.totalStores}`],
+    ["WITH EMPTY PRODUCTS", num(s.totals.storesWithGaps)],
+    ["PACKS TO REORDER", num(s.totals.reorder)],
+    ["REORDER VALUE", fmtKES(s.totals.value)],
+  ];
+
+  return renderToBuffer(
+    <Document title={`Rubis stock control ${s.roundDate}`}>
+      <Page size="A4" style={styles.page}>
+        <LogoRow />
+        <View style={[styles.headerBand, { backgroundColor: GREEN }]}>
+          <Text style={styles.headerType}>STOCK CONTROL SUMMARY</Text>
+          <Text style={styles.headerStore}>Rubis, all branches</Text>
+          <Text style={styles.headerSub}>Month-end count of {longDate(new Date(`${s.roundDate}T00:00:00Z`))}</Text>
+        </View>
+
+        <View style={[styles.summaryCard, { backgroundColor: "#F3F6E8", flexDirection: "row" }]}>
+          {figures.map(([label, value]) => (
+            <View key={label} style={{ flex: 1, paddingRight: 6 }}>
+              <Text style={styles.summaryLabel}>{label}</Text>
+              <Text style={[styles.summaryValue, { fontSize: 13 }]}>{value}</Text>
+            </View>
+          ))}
+        </View>
+        <Text style={styles.notes}>
+          Made on {signingDate()}. Stock and reorder figures cover only the branches that counted on or after the
+          month-end day.
+        </Text>
+
+        {s.counted.length > 0 && (
+          <>
+            <Text style={styles.sectionTitle}>Products</Text>
+            <SummaryTable
+              columns={[
+                { label: "Product" },
+                { label: "In stock", width: 65, right: true },
+                { label: "Branches empty", width: 90, right: true },
+                { label: "To reorder", width: 70, right: true },
+              ]}
+              rows={s.products.map((p) => [
+                `${p.flavour}, ${p.range}`,
+                num(p.packs),
+                num(p.storesOut),
+                num(p.reorder),
+              ])}
+            />
+            <Text style={styles.sectionTitle}>Branches that counted ({s.counted.length})</Text>
+            <SummaryTable
+              columns={[
+                { label: "Branch" },
+                { label: "Count date", width: 65 },
+                { label: "In stock", width: 50, right: true },
+                { label: "Empty", width: 42, right: true },
+                { label: "Low", width: 36, right: true },
+                { label: "Reorder", width: 50, right: true },
+                { label: "Value", width: 72, right: true },
+              ]}
+              rows={s.counted.map((c) => [
+                `${c.name}, ${c.county}`,
+                shortDate(c.date),
+                num(c.packs),
+                num(c.outOfStock),
+                num(c.belowMinimum),
+                num(c.reorder),
+                fmtKES(c.value),
+              ])}
+            />
+          </>
+        )}
+
+        <Text style={styles.sectionTitle}>Branches that did not count ({s.notCounted.length})</Text>
+        {s.notCounted.length === 0 ? (
+          <Text style={styles.notes}>All branches counted.</Text>
+        ) : (
+          <SummaryTable
+            columns={[{ label: "Branch" }, { label: "Phone", width: 110 }, { label: "Last count", width: 80 }]}
+            rows={s.notCounted.map((n) => [
+              `${n.name}, ${n.county}`,
+              n.phone || "No number",
+              n.lastDate ? shortDate(n.lastDate) : "Never",
+            ])}
+          />
+        )}
+        <Text style={styles.footer}>
+          Empty = products with no packs left. Low = below the minimum stock but not empty. Values use the app prices.
+        </Text>
+      </Page>
+    </Document>
+  );
 }

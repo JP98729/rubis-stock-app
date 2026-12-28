@@ -9,6 +9,8 @@ import {
   type StoreStock,
   type MovementTypeName,
 } from "./stock";
+import { latestStocktakeDay } from "./reminder";
+import { buildStockSummary, type StockSummary } from "./summary";
 import { currentMonthKey, isLastDayOfMonth, timeAgo, todayStr, messageAppliesToStore } from "./utils";
 
 export type ProductDTO = StockProduct;
@@ -209,6 +211,12 @@ export async function getStoreStock(storeId: number, products: ProductDTO[]): Pr
     latest ? [{ date: latest.date, createdAt: latest.createdAt, items: latest.items }] : [],
     movements.map((m) => ({ sku: m.sku ?? "", type: m.type as MovementTypeName, qty: m.qty, date: m.date }))
   );
+}
+
+/** Figures for the month-end stock control summary (the PDF sent on the 1st and the manager's download). */
+export async function getStockSummary(): Promise<StockSummary> {
+  const [products, stores] = await Promise.all([getProducts(), getStores()]);
+  return buildStockSummary(latestStocktakeDay(), stores, await getAllStoreStock(products));
 }
 
 // ---------- Leaderboard & monthly reward ----------

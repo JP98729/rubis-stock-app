@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentStocktakeRound, groupByPhone, kenyanMobile, stocktakeReminder, whatsAppReminderLink } from "./reminder";
+import { currentStocktakeRound, groupByPhone, kenyanMobile, latestStocktakeDay, stocktakeReminder, whatsAppReminderLink } from "./reminder";
 
 const at = (iso: string) => stocktakeReminder(new Date(iso));
 
@@ -69,5 +69,14 @@ describe("WhatsApp reminder", () => {
     expect(link.startsWith("https://wa.me/254712345678?text=")).toBe(true);
     expect(decodeURIComponent(link)).toContain("Rubis A, Rubis B");
     expect(decodeURIComponent(link)).toContain("Today, Thursday");
+  });
+});
+
+describe("latestStocktakeDay", () => {
+  it("is the last month end, or today on the last day", () => {
+    expect(latestStocktakeDay(new Date("2027-01-01T05:00:00Z"))).toBe("2026-12-31");
+    expect(latestStocktakeDay(new Date("2026-12-31T05:00:00Z"))).toBe("2026-12-31");
+    expect(latestStocktakeDay(new Date("2026-12-28T05:00:00Z"))).toBe("2026-11-30");
+    expect(latestStocktakeDay(new Date("2027-03-01T05:00:00Z"))).toBe("2027-02-28");
   });
 });
