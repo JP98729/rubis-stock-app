@@ -17,6 +17,7 @@ import { GREEN, GREEN_DARK, RANGES, rangeLabel } from "@/lib/brand";
 import { ProductThumb, QtyStepper } from "./ui";
 import { PlacementPhotoCapture } from "./photo";
 import { SignaturePad } from "./signature-pad";
+import { NOT_SAVED, sendFailed } from "@/lib/utils";
 import { submitMovement } from "@/app/actions/movement";
 import type { ProductDTO } from "@/lib/queries";
 
@@ -107,7 +108,7 @@ export function MovementForm({
       receivedBy: type === "DELIVERY" ? receivedBy : "",
       notes,
       signatureUrl: signature,
-    });
+    }).catch(sendFailed(NOT_SAVED));
     setSubmitting(false);
     if (!res.ok) {
       setError(res.error);

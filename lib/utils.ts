@@ -2,6 +2,13 @@ export const fmtKES = (n: number) => "KES " + Math.round(n).toLocaleString("en-U
 
 export const todayStr = () => new Date().toISOString().slice(0, 10);
 
+/** For a form whose send breaks off (no internet, or a page left open during an update): the error, not an endless "Saving…". */
+export const sendFailed = (error: string) => () => ({ ok: false as const, error });
+export const NOT_SAVED =
+  "Not saved. Check your internet and tap the button again. If it still fails, close this page, open it again and fill it in once more.";
+export const ORDER_NOT_CONFIRMED =
+  "We could not confirm that your order was sent. Check your email for a copy first. If there is none, open this page again and send it once more.";
+
 /** Today in Kenya, written out ("7 December 2026") — the date shown beside a signature. */
 export const signingDate = () =>
   new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Nairobi" });

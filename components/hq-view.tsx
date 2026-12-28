@@ -1,6 +1,6 @@
 "use client";
 
-import { signingDate } from "@/lib/utils";
+import { ORDER_NOT_CONFIRMED, sendFailed, signingDate } from "@/lib/utils";
 import { useState } from "react";
 import type { Audience } from "@prisma/client";
 import { Send, CheckCircle2, Package } from "lucide-react";
@@ -73,7 +73,7 @@ export function HqView({
       orderSignature,
       orderAddress.trim(),
       orderNote.trim()
-    );
+    ).catch(sendFailed(ORDER_NOT_CONFIRMED));
     if (result.ok) {
       setOrderConfirmed(true);
       setOrderQty(Object.fromEntries(products.map((p) => [p.sku, 0])));

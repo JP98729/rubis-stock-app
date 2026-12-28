@@ -6,6 +6,7 @@ import { AMBER, GREEN, GREEN_DARK, RANGES, RANGE_COLORS, RANGE_TINT } from "@/li
 import { Badge, NumField, YesNoQuestion, RangeName } from "./ui";
 import { PlacementPhotoCapture, ProductPhotoPicker } from "./photo";
 import { SignaturePad } from "./signature-pad";
+import { NOT_SAVED, sendFailed } from "@/lib/utils";
 import { submitStocktake, type StocktakeItemInput } from "@/app/actions/stocktake";
 import type { ProductDTO } from "@/lib/queries";
 
@@ -169,7 +170,7 @@ export function StocktakeForm({
       })),
       embedded: !!embedded,
       items: payload,
-    });
+    }).catch(sendFailed(NOT_SAVED));
     setSubmitting(false);
     if (!res.ok) {
       setError(res.error);

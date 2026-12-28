@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { AlertTriangle, Bell, CheckCircle2, ClipboardList, MessageCircle, Package, PenTool, Send, Trophy, Truck } from "lucide-react";
 import { AMBER, GREEN, GREEN_DARK, RANGES, RANGE_COLORS, RANGE_TINT, RUBIS_LOGO, canOrder, COLLECT_TITLE, packLine, type PackToCollect } from "@/lib/brand";
-import { fmtKES, signingDate } from "@/lib/utils";
+import { ORDER_NOT_CONFIRMED, fmtKES, sendFailed, signingDate } from "@/lib/utils";
 import { Badge, ProductThumb, RangeName, QtyStepper } from "../ui";
 import { ToastView, useToast } from "../toast";
 import { DeliveryBanner, DeliveryCalendar } from "../delivery";
@@ -115,7 +115,8 @@ export function BranchManagerView({
     }
     setOrderBusy(true);
     setOrderError("");
-    const result = await placeManualOrder(orderQty, orderName.trim(), orderFunction.trim(), orderSignature, orderEmail.trim());
+    const result = await placeManualOrder(orderQty, orderName.trim(), orderFunction.trim(), orderSignature, orderEmail.trim())
+      .catch(sendFailed(ORDER_NOT_CONFIRMED));
     if (result.ok) {
       setOrderConfirmed(true);
       setOrderMethodUsed("order");
