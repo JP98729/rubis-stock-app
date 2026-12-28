@@ -18,13 +18,14 @@ export type StockSummary = {
     value: number;
   }>;
   notCounted: Array<{ name: string; county: string; phone: string; lastDate: string | null }>;
-  products: Array<{ flavour: string; range: string; packs: number; storesOut: number; reorder: number }>;
+  products: Array<{ flavour: string; range: string; packs: number; storesOut: number; reorder: number; orderable: boolean }>;
   totals: { packs: number; reorder: number; value: number; storesWithGaps: number };
 };
 
 /**
  * The month-end stock control in figures. Only branches that counted on or after the
  * month-end day are added up: older counts would make the totals look right when they aren't.
+ * Stock covers every product; empty, low and reorder only the products branches can order.
  */
 export function buildStockSummary(
   roundDate: string,
@@ -42,19 +43,23 @@ export function buildStockSummary(
       notCounted.push({ name: store.name.trim().replace(/\s+/g, " "), county: store.county, phone: store.phone, lastDate });
       continue;
     }
-    const rows = s.rows.filter((r) => !r.unavailable && canOrder(r));
-    for (const r of rows) {
-      const p = products.get(r.sku) ?? { flavour: r.flavour, range: r.range, packs: 0, storesOut: 0, reorder: 0 };
+    const all = s.rows.filter((r) => !r.unavailable);
+    const rows = all.filter(canOrder);
+    for (const r of all) {
+      const orderable = canOrder(r);
+      const p = products.get(r.sku) ?? { flavour: r.flavour, range: r.range, packs: 0, storesOut: 0, reorder: 0, orderable };
       p.packs += r.current;
-      p.storesOut += r.current === 0 ? 1 : 0;
-      p.reorder += r.reorder;
+      if (orderable) {
+        p.storesOut += r.current === 0 ? 1 : 0;
+        p.reorder += r.reorder;
+      }
       products.set(r.sku, p);
     }
     counted.push({
       name: store.name.trim().replace(/\s+/g, " "),
       county: store.county,
       date: lastDate,
-      packs: rows.reduce((a, r) => a + r.current, 0),
+      packs: all.reduce((a, r) => a + r.current, 0),
       outOfStock: rows.filter((r) => r.current === 0).length,
       belowMinimum: rows.filter((r) => r.belowMinimum && r.current > 0).length,
       reorder: rows.reduce((a, r) => a + r.reorder, 0),
@@ -70,7 +75,9 @@ export function buildStockSummary(
     totalStores: stores.length,
     counted,
     notCounted,
-    products: [...products.values()].sort((a, b) => b.reorder - a.reorder),
+    products: [...products.values()].sort(
+      (a, b) => Number(b.orderable) - Number(a.orderable) || b.reorder - a.reorder || b.packs - a.packs
+    ),
     totals: {
       packs: sum("packs"),
       reorder: sum("reorder"),

@@ -10,6 +10,7 @@ import type {
   StoreOrder,
   StoreTableRow,
 } from "@/components/manager/types";
+import { canOrder } from "@/lib/brand";
 import { requireRole } from "@/lib/session";
 import {
   ensureMonthEndReminder,
@@ -56,7 +57,11 @@ export default async function ManagerPage() {
     getLpoDocumentsByStore(),
   ]);
 
-  const withStock = stores.map((store) => ({ store, stock: stock[store.id] }));
+  // Products that can't be ordered are still counted, but nothing of them needs reordering or making.
+  const withStock = stores.map((store) => ({
+    store,
+    stock: { ...stock[store.id], rows: stock[store.id].rows.map((r) => (canOrder(r) ? r : { ...r, reorder: 0 })) },
+  }));
 
   // ---------- Dashboard ----------
   const countyMap: Record<string, number> = {};

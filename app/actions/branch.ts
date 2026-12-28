@@ -140,7 +140,7 @@ export async function addLpoDocument(url: string, filename: string): Promise<Sim
 
   const store = await prisma.store.findUnique({
     where: { id: storeId },
-    select: { name: true, county: true, type: true, address: true, odooPartnerId: true, contactEmail: true, seedEmail: true },
+    select: { name: true, county: true, type: true, address: true, contactEmail: true, seedEmail: true },
   });
 
   const products = await getProducts();
@@ -152,9 +152,9 @@ export async function addLpoDocument(url: string, filename: string): Promise<Sim
   let odooOrderId: number | null = null;
   let odooOrderName: string | null = null;
   let shippingWeightKg: number | null = null;
-  if (store?.odooPartnerId) {
+  if (store) {
     const order = await createDraftSalesOrder(
-      store.odooPartnerId,
+      storeId,
       items.map((r) => ({ sku: r.sku, reorder: r.reorder }))
     );
     if (order) {
@@ -233,7 +233,7 @@ export async function placeManualOrder(
 
   const store = await prisma.store.findUnique({
     where: { id: storeId },
-    select: { name: true, county: true, type: true, address: true, odooPartnerId: true, contactEmail: true, seedEmail: true },
+    select: { name: true, county: true, type: true, address: true, contactEmail: true, seedEmail: true },
   });
   if (!store) return { ok: false, error: "Your branch no longer exists." };
 
@@ -265,12 +265,10 @@ export async function placeManualOrder(
     return { ok: false, error: "Enter a quantity for at least one product before placing the order." };
   }
 
-  const order = store.odooPartnerId
-    ? await createDraftSalesOrder(
-        store.odooPartnerId,
-        items.map((r) => ({ sku: r.sku, reorder: r.reorder }))
-      )
-    : null;
+  const order = await createDraftSalesOrder(
+    storeId,
+    items.map((r) => ({ sku: r.sku, reorder: r.reorder }))
+  );
   const shippingWeightKg = order ? await getSaleOrderShippingWeight(order.id) : null;
 
   const orderRef = newOrderRef();

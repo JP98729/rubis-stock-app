@@ -503,8 +503,8 @@ export async function renderStockSummaryPdf(s: StockSummary): Promise<Buffer> {
               rows={s.products.map((p) => [
                 `${p.flavour}, ${p.range}`,
                 num(p.packs),
-                num(p.storesOut),
-                num(p.reorder),
+                p.orderable ? num(p.storesOut) : "-",
+                p.orderable ? num(p.reorder) : "Not ordered",
               ])}
             />
             <Text style={styles.sectionTitle}>Branches that counted ({s.counted.length})</Text>
@@ -545,7 +545,8 @@ export async function renderStockSummaryPdf(s: StockSummary): Promise<Buffer> {
           />
         )}
         <Text style={styles.footer}>
-          Empty = products with no packs left. Low = below the minimum stock but not empty. Values use the app prices.
+          Empty = products with no packs left. Low = below the minimum stock but not empty. Both count only products that
+          can be ordered. Values use the app prices.
         </Text>
       </Page>
     </Document>

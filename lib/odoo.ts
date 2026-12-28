@@ -5,50 +5,117 @@ import "server-only";
  * plain JSON-RPC 2.0 over HTTP. No-ops everywhere when env vars aren't set, so this
  * never blocks an LPO upload if Odoo sync isn't configured yet.
  *
- * One-time product mapping: every SKU in this app matches an Odoo product.product
- * by `default_code` exactly (confirmed by hand against je-jo-nutbar.odoo.com), so
- * this is a static lookup rather than a live search on every sync.
+ * Products and customers are static lookups (checked by hand against
+ * je-jo-nutbar.odoo.com) rather than a live search on every sync.
  */
-/**
- * Order-line price (KES, before VAT) where the branch price differs from the product's
- * Odoo list price. The Pure packs list at 200 in Odoo; Rubis branches pay 60, the same as
- * the Enjoy packs. SKUs not listed here are priced by Odoo as usual.
- */
-const BRANCH_PRICE_BY_SKU: Record<string, number> = {
-  "P/CAR/60/01": 60,
-  "P/CAR/60/02": 60,
-  "P/CAR/60/03": 60,
-  "P/CAR/60/04": 60,
-  "P/CAR/60/05": 60,
-  "P/CAR/60/06": 60,
+/** Rubis orders belong to the Pure Nutritions company in Odoo, not to Je & Jo Nutbar (company 1). */
+const PURE_NUTRITIONS_COMPANY_ID = 12;
+
+/** What a branch pays per pack (KES, before VAT). Odoo lists these at 200. */
+const BRANCH_PRICE_KES = 60;
+
+/** Pure Nutritions' own product records. An Odoo order can only hold products of its own company. */
+const SKU_TO_ODOO_PRODUCT_ID: Record<string, number> = {
+  "P/CAR/60/01": 18935,
+  "P/CAR/60/02": 18936,
+  "P/CAR/60/03": 18937,
+  "P/CAR/60/04": 18938,
+  "P/CAR/60/05": 18939,
+  "P/CAR/60/06": 18940,
 };
 
-const SKU_TO_ODOO_PRODUCT_ID: Record<string, number> = {
-  "C/ROA/60/01/RU": 524,
-  "C/ROA/60/02/RU": 525,
-  "M/ROA/60/01/RU": 523,
-  "P/ROA/60/01/RU": 520,
-  "P/ROA/60/02/RU": 521,
-  "P/ROA/60/03/RU": 522,
-  "RUB/C/MC/60/01": 536,
-  "RUB/M/MC/60/02": 537,
-  // Pure Nutritions own-brand caramelised peanuts, 60 g
-  "P/CAR/60/01": 8,
-  "P/CAR/60/02": 23,
-  "P/CAR/60/03": 14,
-  "P/CAR/60/04": 11,
-  "P/CAR/60/05": 20,
-  "P/CAR/60/06": 17,
-  "RUB/P/CAR/60/01": 508,
-  "RUB/P/CAR/60/02": 509,
-  "RUB/P/CAR/60/03": 510,
-  "RUB/P/CAR/60/04": 511,
-  "RUB/P/CAR/60/05": 512,
-  "RUB/P/CAR/60/06": 513,
-  "RUB/P/DC/60/03": 533,
-  "RUB/P/MC/60/04": 532,
-  "RUB/P/MIXC/60/01": 535,
-  "RUB/P/WC/60/01": 534,
+/**
+ * Each branch's customer contact in Pure Nutritions, by the app's store id. The ids in
+ * Store.odooPartnerId are the old Je & Jo contacts, which can't be used on these orders.
+ * Missing: 58 (Narok), because three Narok branches share two contacts. A branch that
+ * isn't listed still sends its order by email, only without the Odoo quotation.
+ */
+const STORE_TO_ODOO_CUSTOMER_ID: Record<number, number> = {
+  1: 2849, // Eldama Ravine Codo
+  2: 2845, // Chuka Codo
+  3: 2853, // Embu Codo
+  4: 2927, // Nanyuki Coco
+  5: 2843, // Chavakali Codo
+  6: 2899, // Litein Codo
+  7: 2874, // Karatina Codo
+  8: 2851, // Elgon Eldoret Coco
+  9: 2880, // Keumbu Codo
+  10: 2916, // Migori Codo
+  11: 2887, // Kisumu Codo
+  12: 2965, // Ukunda Ramisi Coco
+  13: 2915, // Meru Forest Codo
+  14: 2921, // Mombasa Nyali Codo
+  15: 2923, // Mtwapa Codo
+  16: 2937, // Nyali Milkway Codo
+  17: 2947, // Portreitz Codo
+  18: 2814, // Dagoreti Coco
+  19: 2817, // Karen Coco
+  20: 2820, // Loresho Coco
+  21: 2827, // Racecourse Coco
+  22: 2836, // Banana Coco
+  23: 2841, // Bomas Coco
+  24: 2860, // Heile Sailassie Coco
+  25: 2861, // Hurlingham Coco
+  26: 2862, // Ilmashariani Codo
+  27: 2863, // Imara Coco
+  28: 2866, // Jogoo Road Coco
+  29: 2875, // Kaunda Coco
+  30: 2877, // Kenya Cinema Coco
+  31: 2878, // Kenyatta Codo
+  32: 2885, // Kimbo Codo
+  33: 2889, // Koinange Codo
+  34: 2890, // Ktda Coco
+  35: 2896, // Lavington Coco
+  36: 2896, // Lavington Coco
+  37: 2897, // Limuru Road Coco
+  38: 2904, // Mai Mahiu Codo
+  39: 2905, // Makongeni Coco
+  40: 2907, // Makuyu Coco
+  41: 2911, // Mausummit Coco
+  42: 2913, // Membley Coco
+  43: 2930, // Ngong Coco
+  44: 2943, // Ojijo Road Coco
+  45: 2944, // Pangani Codo
+  46: 2948, // Rabai R Codo
+  47: 2950, // Rironi Codo
+  48: 2951, // Ruiri Junction Coco
+  49: 2955, // Sigona Codo
+  50: 2959, // Thika Highw Coco
+  51: 2960, // Thome Coco
+  52: 2962, // Tigoni Coco
+  53: 2966, // Un Avenue Codo
+  54: 2968, // Viewpoint Coco
+  55: 2838, // Barnabus Coco
+  56: 2847, // Delamere Coco
+  57: 2917, // Milimani Coco
+  59: 2825, // Narok Coco
+  60: 2855, // Enkara Junction Coco
+  61: 2928, // Narok Coco
+  62: 2906, // Makunga Codo
+  63: 2852, // Elgon View Coco
+  64: 2816, // Emali Coco
+  65: 2823, // Nanyuki High Coco
+  66: 2840, // Bellevue Coco
+  67: 2873, // Kapsoya Eldoret Codo
+  68: 2882, // Kikopey Coco
+  69: 2895, // Langata Coco
+  70: 2910, // Maua Coco
+  71: 2915, // Meru Rd Codo
+  72: 2920, // Moi South Lake Coco
+  73: 2929, // Ngata Coco
+  74: 2956, // Skuta Coco
+  75: 2961, // Thompson Coco
+  76: 2953, // Shop Bazaar
+  77: 2846, // Cinema
+  78: 2900, // Lusaka
+  79: 2958, // South C
+  80: 2891, // Ktda Moi Avenue
+  81: 2957, // Somerset
+  82: 2813, // Bulbul Coco
+  83: 2848, // Eastern Bypass
+  84: 2859, // Gikambura Coco
+  85: 2867, // Juja
+  86: 2883, // Kikuyu Bridge Coco
 };
 
 function odooConfig() {
@@ -240,14 +307,16 @@ export async function createCourierExpense(input: {
 
 /**
  * Creates a draft Sales Order in Odoo for a branch's current reorder — one line per
- * product with an actual reorder quantity. Returns null (never throws) whenever
- * Odoo sync isn't configured, the branch has no mapped Odoo customer, or there's
+ * product with an actual reorder quantity, in the Pure Nutritions company. Returns null
+ * (never throws) whenever Odoo sync isn't configured, the branch has no customer there, or there's
  * nothing to order; the LPO upload itself must never fail because of this.
  */
 export async function createDraftSalesOrder(
-  odooPartnerId: number,
+  storeId: number,
   items: Array<{ sku: string; reorder: number }>
 ): Promise<{ id: number; name: string } | null> {
+  const customerId = STORE_TO_ODOO_CUSTOMER_ID[storeId];
+  if (!customerId) return null;
   try {
     const auth = await authenticate();
     if (!auth) return null;
@@ -260,7 +329,7 @@ export async function createDraftSalesOrder(
         {
           product_id: SKU_TO_ODOO_PRODUCT_ID[i.sku],
           product_uom_qty: i.reorder,
-          ...(i.sku in BRANCH_PRICE_BY_SKU ? { price_unit: BRANCH_PRICE_BY_SKU[i.sku] } : {}),
+          price_unit: BRANCH_PRICE_KES,
         },
       ]);
     if (orderLines.length === 0) return null;
@@ -271,7 +340,9 @@ export async function createDraftSalesOrder(
       auth.apiKey,
       "sale.order",
       "create",
-      [{ partner_id: odooPartnerId, order_line: orderLines }],
+      [{ company_id: PURE_NUTRITIONS_COMPANY_ID, partner_id: customerId, order_line: orderLines }],
+      // Makes Odoo take the VAT, warehouse and order number from Pure Nutritions too.
+      { context: { allowed_company_ids: [PURE_NUTRITIONS_COMPANY_ID] } },
     ]);
 
     const [order] = await jsonRpc<Array<{ name: string }>>(auth.url, "object", "execute_kw", [
@@ -284,8 +355,9 @@ export async function createDraftSalesOrder(
     ]);
 
     return { id, name: order?.name || `#${id}` };
-  } catch {
+  } catch (e) {
     // Odoo sync is a bonus, not part of the upload contract — never throw.
+    console.error("createDraftSalesOrder failed:", e instanceof Error ? e.message : e);
     return null;
   }
 }
