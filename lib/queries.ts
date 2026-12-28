@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "./prisma";
-import { RANGES, courierFeeKES, minStockFor } from "./brand";
+import { COUNT_START, RANGES, courierFeeKES, minStockFor } from "./brand";
 import { storeCodeFor } from "./codes";
 import {
   computeStoreStock,
@@ -150,10 +150,14 @@ export async function getAllStoreStock(products: ProductDTO[]): Promise<Record<n
   const [stores, stocktakes, movements] = await Promise.all([
     prisma.store.findMany({ select: { id: true, county: true }, orderBy: { id: "asc" } }),
     prisma.stocktake.findMany({
+      where: { date: { gte: COUNT_START } },
       select: { id: true, storeId: true, date: true, createdAt: true },
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
     }),
-    prisma.movement.findMany({ select: { storeId: true, sku: true, type: true, qty: true, date: true } }),
+    prisma.movement.findMany({
+      where: { date: { gte: COUNT_START } },
+      select: { storeId: true, sku: true, type: true, qty: true, date: true },
+    }),
   ]);
 
   const latestByStore = new Map<number, { id: string; date: string; createdAt: Date }>();
@@ -196,7 +200,7 @@ export async function getAllStoreStock(products: ProductDTO[]): Promise<Record<n
 export async function getStoreStock(storeId: number, products: ProductDTO[]): Promise<StoreStock> {
   const store = await prisma.store.findUnique({ where: { id: storeId }, select: { county: true } });
   const latest = await prisma.stocktake.findFirst({
-    where: { storeId },
+    where: { storeId, date: { gte: COUNT_START } },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
     select: {
       date: true,
@@ -205,7 +209,7 @@ export async function getStoreStock(storeId: number, products: ProductDTO[]): Pr
     },
   });
   const movements = await prisma.movement.findMany({
-    where: { storeId },
+    where: { storeId, date: { gte: COUNT_START } },
     select: { sku: true, type: true, qty: true, date: true },
   });
   return computeStoreStock(
@@ -354,6 +358,7 @@ export type LatestCheckDTO = {
 /** The single most recent stocktake per store that actually carried display checks. */
 export async function getLatestChecksByStore(): Promise<Record<number, LatestCheckDTO>> {
   const rows = await prisma.stocktake.findMany({
+    where: { date: { gte: COUNT_START } },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
     select: {
       storeId: true,
@@ -466,6 +471,7 @@ export type RecentStocktakeDTO = {
 
 export async function getRecentStocktakes(limit = 8): Promise<RecentStocktakeDTO[]> {
   const rows = await prisma.stocktake.findMany({
+    where: { date: { gte: COUNT_START } },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
     take: limit,
     select: {
@@ -521,7 +527,10 @@ export async function getRecentStocktakes(limit = 8): Promise<RecentStocktakeDTO
 }
 
 export async function getCounts() {
-  const [stocktakes, movements] = await Promise.all([prisma.stocktake.count(), prisma.movement.count()]);
+  const [stocktakes, movements] = await Promise.all([
+    prisma.stocktake.count({ where: { date: { gte: COUNT_START } } }),
+    prisma.movement.count({ where: { date: { gte: COUNT_START } } }),
+  ]);
   return { stocktakes, movements };
 }
 

@@ -1,6 +1,7 @@
 import { TopBar } from "@/components/top-bar";
 import { BranchLogin } from "@/components/login-forms";
 import { BranchManagerView } from "@/components/branch/branch-view";
+import { COUNT_START } from "@/lib/brand";
 import { requireRole } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import {
@@ -48,7 +49,7 @@ export default async function BranchPage() {
   // that count, it isn't filled in again, so the same count can't be ordered twice.
   const [lastCount, lastOrder] = await Promise.all([
     prisma.stocktake.findFirst({
-      where: { storeId: store.id },
+      where: { storeId: store.id, date: { gte: COUNT_START } },
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
       select: { id: true, createdAt: true },
     }),

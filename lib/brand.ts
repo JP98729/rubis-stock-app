@@ -39,6 +39,12 @@ export function rangeLabel(range: string): string {
   const subtitle = RANGE_SUBTITLE[range];
   return subtitle ? `${range} (${subtitle})` : range;
 }
+/**
+ * All branches started again with fresh counts on this day. Older counts and movements stay in
+ * the database and the backup (some carry KRA eTIMS invoices) but no longer show or count.
+ */
+export const COUNT_START = "2026-12-29";
+
 /** Fewest packs of each flavour a branch must hold, regardless of target. Nairobi is restocked faster, so it needs less. */
 export const MIN_STOCK = 12;
 export const MIN_STOCK_NAIROBI = 6;

@@ -57,10 +57,13 @@ export default async function ManagerPage() {
     getLpoDocumentsByStore(),
   ]);
 
-  // Products that can't be ordered are still counted, but nothing of them needs reordering or making.
+  // Nothing to reorder or make for products that can't be ordered, nor for branches that haven't
+  // counted yet: those would show the full minimum, which isn't a real need.
   const withStock = stores.map((store) => ({
     store,
-    stock: { ...stock[store.id], rows: stock[store.id].rows.map((r) => (canOrder(r) ? r : { ...r, reorder: 0 })) },
+    stock: { ...stock[store.id], rows: stock[store.id].rows.map((r) =>
+        canOrder(r) && stock[store.id].hasStocktake ? r : { ...r, reorder: 0 }
+      ), },
   }));
 
   // ---------- Dashboard ----------
