@@ -13,7 +13,7 @@ import {
   postSaleOrderMessage,
 } from "@/lib/odoo";
 import { sendManualOrderEmail, sendLpoUploadEmail, sendCourierDispatchEmail, newOrderRef } from "@/lib/email";
-import { NAIROBI_COURIER_NAME, NAIROBI_COURIER_PHONE_WA, KENYA_COUNTIES, canOrder } from "@/lib/brand";
+import { NAIROBI_COURIER_NAME, NAIROBI_COURIER_PHONE_WA, KENYA_COUNTIES, canOrder, packsWeightKg } from "@/lib/brand";
 
 export type SimpleResult = { ok: true } | { ok: false; error: string };
 export type PlaceOrderResult =
@@ -166,7 +166,7 @@ export async function addLpoDocument(url: string, filename: string): Promise<Sim
       });
       // Best-effort: put the LPO file itself on the order's paperclip icon in Odoo.
       await attachFileToSaleOrder(order.id, url, trimmedFilename);
-      shippingWeightKg = await getSaleOrderShippingWeight(order.id);
+      shippingWeightKg = (await getSaleOrderShippingWeight(order.id)) || packsWeightKg(items);
     }
   }
 
@@ -269,7 +269,7 @@ export async function placeManualOrder(
     storeId,
     items.map((r) => ({ sku: r.sku, reorder: r.reorder }))
   );
-  const shippingWeightKg = order ? await getSaleOrderShippingWeight(order.id) : null;
+  const shippingWeightKg = order ? (await getSaleOrderShippingWeight(order.id)) || packsWeightKg(items) : null;
 
   const orderRef = newOrderRef();
   const courierLink = await createCourierDispatch(

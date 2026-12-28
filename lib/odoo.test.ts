@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+import { packsWeightKg } from "./brand";
 import { createDraftSalesOrder } from "./odoo";
 
 type Rpc = { params: { method: string; args: unknown[] } };
@@ -35,7 +36,7 @@ describe("createDraftSalesOrder", () => {
     const create = calls.find((c) => c.params.args[4] === "create")!.params.args;
     expect(create[3]).toBe("sale.order");
     expect(create[5]).toEqual([
-      { company_id: 12, partner_id: 2849, order_line: [[0, 0, { product_id: 18935, product_uom_qty: 12, price_unit: 60 }]] },
+      { company_id: 12, partner_id: 2849, order_line: [[0, 0, { product_id: 17434, product_uom_qty: 12, price_unit: 60 }]] },
     ]);
     expect(create[6]).toEqual({ context: { allowed_company_ids: [12] } });
   });
@@ -44,4 +45,8 @@ describe("createDraftSalesOrder", () => {
     expect(await createDraftSalesOrder(999, [{ sku: "P/CAR/60/01", reorder: 1 }])).toBeNull();
     expect(calls).toHaveLength(0);
   });
+});
+
+it("weighs an order for the courier when Odoo has no product weight", () => {
+  expect(packsWeightKg([{ reorder: 12 }, { reorder: 6 }])).toBe(1.26);
 });

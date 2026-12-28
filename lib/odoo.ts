@@ -11,17 +11,17 @@ import "server-only";
 /** Rubis orders belong to the Pure Nutritions company in Odoo, not to Je & Jo Nutbar (company 1). */
 const PURE_NUTRITIONS_COMPANY_ID = 12;
 
-/** What a branch pays per pack (KES, before VAT). Odoo lists these at 200. */
+/** What a branch pays per pack (KES, before VAT). The Odoo list price isn't the branch price. */
 const BRANCH_PRICE_KES = 60;
 
-/** Pure Nutritions' own product records. An Odoo order can only hold products of its own company. */
+/** Variants of Peanuts Gourmet "Retail" in Odoo: 60 gr, Branded Bags. */
 const SKU_TO_ODOO_PRODUCT_ID: Record<string, number> = {
-  "P/CAR/60/01": 18935,
-  "P/CAR/60/02": 18936,
-  "P/CAR/60/03": 18937,
-  "P/CAR/60/04": 18938,
-  "P/CAR/60/05": 18939,
-  "P/CAR/60/06": 18940,
+  "P/CAR/60/01": 17434, // Caramel
+  "P/CAR/60/02": 17388, // Chili
+  "P/CAR/60/03": 17437, // Coconut
+  "P/CAR/60/04": 17389, // Salt
+  "P/CAR/60/05": 17435, // Cinnamon
+  "P/CAR/60/06": 17436, // Sesame
 };
 
 /**

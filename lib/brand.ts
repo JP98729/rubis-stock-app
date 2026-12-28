@@ -116,6 +116,10 @@ export function courierFeeKES(weightKg: number): number {
 
 /** The only range branches can order (since 28 December 2026). The other ranges stay listed and can still be counted. */
 const ORDERABLE_RANGE = "Pure Gourmet Range";
+/** Filled weight of one 60 g pack; used for the courier when Odoo has no weight on the product. */
+const PACK_WEIGHT_KG = 0.07;
+export const packsWeightKg = (items: Array<{ reorder: number }>) =>
+  Math.round(items.reduce((n, i) => n + i.reorder, 0) * PACK_WEIGHT_KG * 100) / 100;
 export const canOrder = (p: { range: string }) => p.range === ORDERABLE_RANGE;
 
 export type PackToCollect = { flavour: string; qty: number; batchCode: string };
