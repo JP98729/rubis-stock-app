@@ -10,6 +10,8 @@ import "server-only";
  */
 /** Rubis orders belong to the Pure Nutritions company in Odoo, not to Je & Jo Nutbar (company 1). */
 const PURE_NUTRITIONS_COMPANY_ID = 12;
+/** "Rubis Enjoy" price list. Without it Odoo picks the first one of the company, which is Chandarana's. */
+const RUBIS_PRICELIST_ID = 28;
 
 /** What a branch pays per pack (KES, before VAT). The Odoo list price isn't the branch price. */
 const BRANCH_PRICE_KES = 60;
@@ -341,7 +343,14 @@ export async function createDraftSalesOrder(
       auth.apiKey,
       "sale.order",
       "create",
-      [{ company_id: PURE_NUTRITIONS_COMPANY_ID, partner_id: customerId, order_line: orderLines }],
+      [
+        {
+          company_id: PURE_NUTRITIONS_COMPANY_ID,
+          partner_id: customerId,
+          pricelist_id: RUBIS_PRICELIST_ID,
+          order_line: orderLines,
+        },
+      ],
       // Makes Odoo take the VAT, warehouse and order number from Pure Nutritions too.
       { context: { allowed_company_ids: [PURE_NUTRITIONS_COMPANY_ID] } },
     ]);

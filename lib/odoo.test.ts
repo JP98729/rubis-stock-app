@@ -36,7 +36,7 @@ describe("createDraftSalesOrder", () => {
     const create = calls.find((c) => c.params.args[4] === "create")!.params.args;
     expect(create[3]).toBe("sale.order");
     expect(create[5]).toEqual([
-      { company_id: 12, partner_id: 2849, order_line: [[0, 0, { product_id: 17434, product_uom_qty: 12, price_unit: 60 }]] },
+      { company_id: 12, partner_id: 2849, pricelist_id: 28, order_line: [[0, 0, { product_id: 17434, product_uom_qty: 12, price_unit: 60 }]] },
     ]);
     expect(create[6]).toEqual({ context: { allowed_company_ids: [12] } });
   });
