@@ -13,6 +13,7 @@ export function SignaturePad({ onChange }: { onChange: (url: string | null) => v
   const drawingRef = useRef(false);
   const hasStrokeRef = useRef(false);
   const [uploading, setUploading] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   function getCtx() {
     const canvas = canvasRef.current!;
@@ -54,10 +55,12 @@ export function SignaturePad({ onChange }: { onChange: (url: string | null) => v
     drawingRef.current = false;
     if (!hasStrokeRef.current) return;
     setUploading(true);
+    setFailed(false);
     try {
       const url = await uploadDataUrl(canvasRef.current!.toDataURL("image/png"));
       onChange(url);
     } catch {
+      setFailed(true);
       onChange(null);
     }
     setUploading(false);
@@ -66,6 +69,7 @@ export function SignaturePad({ onChange }: { onChange: (url: string | null) => v
     const canvas = canvasRef.current!;
     canvas.getContext("2d")!.clearRect(0, 0, canvas.width, canvas.height);
     hasStrokeRef.current = false;
+    setFailed(false);
     onChange(null);
   }
 
@@ -91,6 +95,11 @@ export function SignaturePad({ onChange }: { onChange: (url: string | null) => v
         </button>
         {uploading && <span className="text-[11px] text-gray-400">Saving signature…</span>}
       </div>
+      {failed && !uploading && (
+        <div className="text-xs font-semibold text-red-600 mt-1">
+          The signature was not saved. Check your internet, tap Clear signature and sign again.
+        </div>
+      )}
     </div>
   );
 }

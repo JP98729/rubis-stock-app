@@ -127,6 +127,16 @@ export function BranchManagerView({
     setOrderBusy(false);
   }
 
+  // Shown under the button, so a manager can see why it is still grey.
+  const orderMissing = [
+    lpoUnits === 0 && "number of packs",
+    !orderName.trim() && "your name",
+    !orderFunction.trim() && "your function",
+    !store.email && !orderEmail.includes("@") && "your email",
+    !orderSignature && "your signature",
+  ].filter((m): m is string => !!m);
+  const orderBlocked = orderBusy || orderMethodUsed === "order" || orderMissing.length > 0;
+
   const tabs: Array<{ key: Tab; label: string; icon: typeof ClipboardList; badge?: number }> = [
     { key: "overview", label: "Orders", icon: ClipboardList },
     { key: "stocktake", label: "Stocktake", icon: Package },
@@ -385,29 +395,17 @@ export function BranchManagerView({
                 </div>
                 <button
                   onClick={handlePlaceOrder}
-                  disabled={
-                    orderBusy ||
-                    orderMethodUsed === "order" ||
-                    !orderSignature ||
-                    !orderName.trim() ||
-                    !orderFunction.trim() ||
-                    (!store.email && (!orderEmail.trim() || !orderEmail.includes("@")))
-                  }
+                  disabled={orderBlocked}
                   className="w-full flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-bold text-white"
-                  style={{
-                    background:
-                      orderBusy ||
-                      orderMethodUsed === "order" ||
-                      !orderSignature ||
-                      !orderName.trim() ||
-                      !orderFunction.trim() ||
-                      (!store.email && (!orderEmail.trim() || !orderEmail.includes("@")))
-                        ? "#9CA3AF"
-                        : GREEN,
-                  }}
+                  style={{ background: orderBlocked ? "#9CA3AF" : GREEN }}
                 >
                   <Send size={16} /> {orderBusy ? "Sending…" : "Sign & Send LPO"}
                 </button>
+                {!orderBusy && orderMethodUsed !== "order" && orderMissing.length > 0 && (
+                  <div className="text-xs font-semibold text-amber-700 text-center">
+                    Still needed: {orderMissing.join(", ")}
+                  </div>
+                )}
                 {orderError && <div className="text-xs text-red-600">{orderError}</div>}
                 {orderConfirmed && (
                   <div
