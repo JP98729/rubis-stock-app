@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowLeft, CheckCircle2, ChevronDown, CreditCard, MapPin, PenTool, Phone, Store as StoreIcon } from "lucide-react";
-import { AMBER, GREEN, GREEN_DARK, RANGES, RANGE_COLORS, RANGE_TINT } from "@/lib/brand";
+import { AMBER, GREEN, GREEN_DARK, RANGES, RANGE_COLORS, RANGE_TINT, unavailableLabel } from "@/lib/brand";
 import { Badge, NumField, YesNoQuestion, RangeName } from "./ui";
 import { PlacementPhotoCapture, ProductPhotoPicker } from "./photo";
 import { SignaturePad } from "./signature-pad";
@@ -425,7 +425,7 @@ export function StocktakeForm({
                       <div className="min-w-0">
                         <div className="text-sm font-medium truncate flex items-center gap-1.5">
                           {p.flavour}
-                          {p.unavailable && <Badge color={AMBER}>Not currently made</Badge>}
+                          {p.unavailable && <Badge color={AMBER}>{unavailableLabel(p)}</Badge>}
                         </div>
                         <div className="text-[10px] text-gray-400 truncate">
                           SKU {p.sku}

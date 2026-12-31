@@ -127,6 +127,9 @@ const PACK_WEIGHT_KG = 0.07;
 export const packsWeightKg = (items: Array<{ reorder: number }>) =>
   Math.round(items.reduce((n, i) => n + i.reorder, 0) * PACK_WEIGHT_KG * 100) / 100;
 export const canOrder = (p: { range: string }) => p.range === ORDERABLE_RANGE;
+/** An orderable flavour switched to `unavailable` is out of stock at Pure Nutritions, not discontinued. */
+export const isOutOfStock = (p: { range: string; unavailable: boolean }) => p.unavailable && canOrder(p);
+export const unavailableLabel = (p: { range: string }) => (canOrder(p) ? "Out of stock" : "Not currently made");
 
 export type PackToCollect = { flavour: string; qty: number; batchCode: string };
 export const countPacks = (packs: PackToCollect[]) => packs.reduce((n, p) => n + p.qty, 0);

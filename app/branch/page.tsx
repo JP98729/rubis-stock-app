@@ -1,7 +1,7 @@
 import { TopBar } from "@/components/top-bar";
 import { BranchLogin } from "@/components/login-forms";
 import { BranchManagerView } from "@/components/branch/branch-view";
-import { COUNT_START } from "@/lib/brand";
+import { COUNT_START, isOutOfStock } from "@/lib/brand";
 import { countOpensOn } from "@/lib/reminder";
 import { requireRole } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
@@ -86,6 +86,7 @@ export default async function BranchPage() {
         products={products}
         today={today}
         orderItems={stock.rows.filter((r) => r.reorder > 0)}
+        outOfStockItems={stock.rows.filter(isOutOfStock)}
         hasStocktake={stock.hasStocktake}
         lpo={lpo}
         toCollect={toCollect}

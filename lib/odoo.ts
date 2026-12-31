@@ -24,6 +24,7 @@ const SKU_TO_ODOO_PRODUCT_ID: Record<string, number> = {
   "P/CAR/60/04": 17389, // Salt
   "P/CAR/60/05": 17435, // Cinnamon
   "P/CAR/60/06": 17436, // Sesame
+  "P/CAR/60/07": 17433, // Mint
 };
 
 /**

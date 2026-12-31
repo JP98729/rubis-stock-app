@@ -6,7 +6,7 @@ import { getSession } from "@/lib/session";
 import { sendStocktakeSummaryEmail } from "@/lib/email";
 import { getHeadOfficeCopyEmail } from "@/lib/settings";
 import { createMerchandiserVisitExpense, attachPdfToExpense, attachFileToExpense } from "@/lib/odoo";
-import { minStockFor } from "@/lib/brand";
+import { minStockFor, isOutOfStock } from "@/lib/brand";
 import { quotationAfterCount } from "@/lib/auto-order";
 
 export type StocktakeItemInput = {
@@ -128,7 +128,8 @@ export async function submitStocktake(input: StocktakeInput): Promise<SubmitResu
   });
   if (!store) return { ok: false, error: "That branch no longer exists." };
 
-  const products = await prisma.product.findMany({ select: { sku: true, flavour: true, range: true } });
+  const products = await prisma.product.findMany({ select: { sku: true, flavour: true, range: true, unavailable: true } });
+  const outOfStock = new Set(products.filter(isOutOfStock).map((p) => p.sku));
   const known = new Set(products.map((p) => p.sku));
   const productNames = new Map(products.map((p) => [p.sku, p.flavour]));
   const productRanges = new Map(products.map((p) => [p.sku, p.range]));
@@ -233,7 +234,8 @@ export async function submitStocktake(input: StocktakeInput): Promise<SubmitResu
     checksPlacement: input.checksPlacement,
     checksPrices: input.checksPrices,
     checksMissing: input.checksMissing,
-    items: items.map((i) => ({
+    // A flavour we are out of stock of could not be counted, so it is not reported as low.
+    items: items.filter((i) => !outOfStock.has(i.sku)).map((i) => ({
       name: productNames.get(i.sku) || i.sku,
       range: productRanges.get(i.sku) || "Other",
       shelfQty: i.shelfQty,

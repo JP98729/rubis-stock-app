@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AMBER, MIN_STOCK, MIN_STOCK_NAIROBI, RANGES, RANGE_COLORS, RANGE_TINT, canOrder, rangeLabel } from "@/lib/brand";
+import { AMBER, MIN_STOCK, MIN_STOCK_NAIROBI, RANGES, RANGE_COLORS, RANGE_TINT, canOrder, rangeLabel, unavailableLabel } from "@/lib/brand";
 import { fmtKES } from "@/lib/utils";
 import { Badge, ProductThumb, RangeName } from "../ui";
 import { setTarget } from "@/app/actions/manager";
@@ -29,7 +29,7 @@ export function ProductsTable({ products, onToast }: { products: ProductDTO[]; o
         p.barcode,
         fmtKES(p.price),
         String(targets[p.sku]),
-        p.unavailable ? "Not currently made" : canOrder(p) ? "" : "Not available to order",
+        p.unavailable ? unavailableLabel(p) : canOrder(p) ? "" : "Not available to order",
       ])
   );
   return (
@@ -86,7 +86,7 @@ export function ProductsTable({ products, onToast }: { products: ProductDTO[]; o
                           <div className="flex items-center gap-2.5">
                             <ProductThumb product={p} size={28} />
                             {p.flavour}
-                            {p.unavailable && <Badge color={AMBER}>Not currently made</Badge>}
+                            {p.unavailable && <Badge color={AMBER}>{unavailableLabel(p)}</Badge>}
                           </div>
                         </td>
                         <td className="py-2 px-4 text-gray-400 text-xs">{p.sku}</td>

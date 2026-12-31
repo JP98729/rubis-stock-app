@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AlertTriangle, Bell, CheckCircle2, ClipboardList, MessageCircle, Package, PenTool, Send, Trophy, Truck } from "lucide-react";
-import { AMBER, GREEN, GREEN_DARK, RANGES, RANGE_COLORS, RANGE_TINT, RUBIS_LOGO, canOrder, COLLECT_TITLE, packLine, type PackToCollect } from "@/lib/brand";
+import { AMBER, GREEN, GREEN_DARK, RANGES, RANGE_COLORS, RANGE_TINT, RUBIS_LOGO, canOrder, isOutOfStock, COLLECT_TITLE, packLine, type PackToCollect } from "@/lib/brand";
 import { ORDER_NOT_CONFIRMED, fmtKES, sendFailed, signingDate } from "@/lib/utils";
 import { Badge, ProductThumb, RangeName, QtyStepper } from "../ui";
 import { ToastView, useToast } from "../toast";
@@ -25,6 +25,7 @@ export function BranchManagerView({
   products,
   today,
   orderItems,
+  outOfStockItems,
   hasStocktake,
   lpo,
   toCollect,
@@ -44,6 +45,8 @@ export function BranchManagerView({
   products: ProductDTO[];
   today: string;
   orderItems: StockRow[];
+  /** Shown in the order list as "Out of stock"; never part of an order. */
+  outOfStockItems: StockRow[];
   hasStocktake: boolean;
   /** Which stock count the LPO belongs to, and whether it has already been sent. */
   lpo: { countKey: string; sentRef: string | null; openRef: string | null };
@@ -293,7 +296,7 @@ export function BranchManagerView({
               ) : (
                 <div>
                   {RANGES.map((range) => {
-                    const rangeItems = orderItems.filter((r) => r.range === range);
+                    const rangeItems = [...orderItems, ...outOfStockItems].filter((r) => r.range === range);
                     if (rangeItems.length === 0) return null;
                     const rc = RANGE_COLORS[range];
                     return (
@@ -314,9 +317,9 @@ export function BranchManagerView({
                                   {r.sku} · on hand {r.current}
                                 </div>
                               </div>
-                              {!canOrder(r) ? (
+                              {!canOrder(r) || r.unavailable ? (
                                 <span className="text-[11px] font-semibold text-red-500 text-right w-20">
-                                  Not available to order
+                                  {isOutOfStock(r) ? "Out of stock" : "Not available to order"}
                                 </span>
                               ) : (
                                 <QtyStepper

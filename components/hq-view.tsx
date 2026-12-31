@@ -4,7 +4,7 @@ import { ORDER_NOT_CONFIRMED, sendFailed, signingDate } from "@/lib/utils";
 import { useState } from "react";
 import type { Audience } from "@prisma/client";
 import { Send, CheckCircle2, Package } from "lucide-react";
-import { RUBIS_LOGO, GREEN, GREEN_DARK, RANGES, RANGE_COLORS, RANGE_TINT, canOrder } from "@/lib/brand";
+import { RUBIS_LOGO, GREEN, GREEN_DARK, RANGES, RANGE_COLORS, RANGE_TINT, canOrder, isOutOfStock } from "@/lib/brand";
 import { ToastView, useToast } from "./toast";
 import { ProductThumb, RangeName, QtyStepper } from "./ui";
 import { SignaturePad } from "./signature-pad";
@@ -159,7 +159,7 @@ export function HqView({
                       </div>
                       {p.unavailable || !canOrder(p) ? (
                         <span className="text-[11px] font-semibold text-red-500 text-right w-20">
-                          Not available to order
+                          {isOutOfStock(p) ? "Out of stock" : "Not available to order"}
                         </span>
                       ) : (
                         <QtyStepper

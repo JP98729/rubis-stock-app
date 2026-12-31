@@ -12,6 +12,7 @@ import {
   getStores,
 } from "@/lib/queries";
 import { currentMonthKey, monthLabel, todayStr } from "@/lib/utils";
+import { isOutOfStock } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +51,7 @@ export default async function MerchandiserPage() {
     return {
       store,
       hasStocktake: s.hasStocktake,
-      outOfStock: s.hasStocktake && s.rows.some((r) => r.current === 0),
+      outOfStock: s.hasStocktake && s.rows.some((r) => !isOutOfStock(r) && r.current === 0),
     };
   });
 

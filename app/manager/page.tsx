@@ -10,7 +10,7 @@ import type {
   StoreOrder,
   StoreTableRow,
 } from "@/components/manager/types";
-import { canOrder } from "@/lib/brand";
+import { canOrder, isOutOfStock } from "@/lib/brand";
 import { requireRole } from "@/lib/session";
 import {
   ensureMonthEndReminder,
@@ -61,7 +61,8 @@ export default async function ManagerPage() {
   // counted yet: those would show the full minimum, which isn't a real need.
   const withStock = stores.map((store) => ({
     store,
-    stock: { ...stock[store.id], rows: stock[store.id].rows.map((r) =>
+    // A flavour we are out of stock of is left out altogether, so it raises no branch alerts.
+    stock: { ...stock[store.id], rows: stock[store.id].rows.filter((r) => !isOutOfStock(r)).map((r) =>
         canOrder(r) && stock[store.id].hasStocktake ? r : { ...r, reorder: 0 }
       ), },
   }));
