@@ -6,12 +6,12 @@ import { requireRole } from "@/lib/session";
 import { getProducts, getStoreStock } from "@/lib/queries";
 import { getPacksToCollect } from "@/lib/collection";
 import {
-  createDraftSalesOrder,
   attachFileToSaleOrder,
   attachPdfToSaleOrder,
   getSaleOrderShippingWeight,
   postSaleOrderMessage,
 } from "@/lib/odoo";
+import { quotationForOrder } from "@/lib/auto-order";
 import { sendManualOrderEmail, sendLpoUploadEmail, sendCourierDispatchEmail, newOrderRef } from "@/lib/email";
 import { NAIROBI_COURIER_NAME, NAIROBI_COURIER_PHONE_WA, KENYA_COUNTIES, canOrder, packsWeightKg } from "@/lib/brand";
 
@@ -153,7 +153,7 @@ export async function addLpoDocument(url: string, filename: string): Promise<Sim
   let odooOrderName: string | null = null;
   let shippingWeightKg: number | null = null;
   if (store) {
-    const order = await createDraftSalesOrder(
+    const order = await quotationForOrder(
       storeId,
       items.map((r) => ({ sku: r.sku, reorder: r.reorder }))
     );
@@ -265,7 +265,7 @@ export async function placeManualOrder(
     return { ok: false, error: "Enter a quantity for at least one product before placing the order." };
   }
 
-  const order = await createDraftSalesOrder(
+  const order = await quotationForOrder(
     storeId,
     items.map((r) => ({ sku: r.sku, reorder: r.reorder }))
   );

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendStocktakeReminderEmails, sendStockSummaryEmail } from "@/lib/email";
 import { getStockSummary } from "@/lib/queries";
+import { catchUpQuotations } from "@/lib/auto-order";
 import { countOpensOn, latestStocktakeDay, stocktakeReminder } from "@/lib/reminder";
 import { getHeadOfficeCopyEmail, PURE_EMAIL } from "@/lib/settings";
 
@@ -18,6 +19,13 @@ export async function GET(request: NextRequest) {
   if (secret && request.headers.get("authorization") !== `Bearer ${secret}`) {
     return new NextResponse("Not authorised", { status: 401 });
   }
+
+  // Quotations for month-end counts that do not have one yet (Odoo was down, or counted before this existed).
+  const quotations = await catchUpQuotations().catch((e) => {
+    console.error("catch-up of quotations failed:", e instanceof Error ? e.message : e);
+    return 0;
+  });
+  if (quotations) console.log("automatic quotations made:", quotations);
 
   const { due, isStocktakeDay, today, monthKey, dateLabel } = stocktakeReminder();
   if (today.endsWith("-01")) return sendMonthlySummary();

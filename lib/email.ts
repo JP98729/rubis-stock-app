@@ -95,6 +95,8 @@ export async function sendStocktakeSummaryEmail(
       batchCode: string;
     }>;
     competitors: Array<{ brand: string; gram: string; description: string; price: number }>;
+    /** Draft quotation made in Odoo by itself after a month-end count. */
+    quotationName?: string | null;
   },
   minStock: number,
   to: string = NOTIFY_EMAIL
@@ -131,6 +133,7 @@ export async function sendStocktakeSummaryEmail(
     !entry.embedded ? `*** Service fee for this visit: KES ${MERCHANDISER_VISIT_FEE_KES} — logged as a draft expense in Odoo ***` : "",
     "",
     `Products below minimum stock (${minStock} units): ${lowStockCount}`,
+    entry.quotationName ? `Quotation created in Odoo by itself: ${entry.quotationName}` : "",
     entry.checksPlacement !== null ? `Store display check flagged an issue: ${flagged ? "Yes — see app for details" : "No"}` : "",
     entry.notes ? `Notes: ${entry.notes}` : "",
     "",
@@ -246,6 +249,12 @@ export async function sendStocktakeSummaryEmail(
               }
             </div>`
           : `<div style="background:#F3F6E8;border:1px solid #DFE6C8;border-radius:8px;padding:10px 14px;margin-bottom:16px;color:${GREEN_DARK};font-size:13px;font-weight:600;">✓ No stock or display issues flagged</div>`
+      }
+
+      ${
+        entry.quotationName
+          ? `<div style="background:#F3F6E8;border:1px solid #DFE6C8;border-radius:8px;padding:10px 14px;margin-bottom:16px;color:${GREEN_DARK};font-size:13px;font-weight:600;">🛒 Quotation ${esc(entry.quotationName)} created in Odoo by itself</div>`
+          : ""
       }
 
       ${entry.notes ? `<div style="font-size:13px;color:${INK};margin-bottom:16px;"><span style="color:${MUTED};">Notes:</span> ${esc(entry.notes)}</div>` : ""}

@@ -308,6 +308,55 @@ export async function createCourierExpense(input: {
   }
 }
 
+function orderLinesFor(items: Array<{ sku: string; reorder: number }>) {
+  return items
+    .filter((i) => i.reorder > 0 && SKU_TO_ODOO_PRODUCT_ID[i.sku])
+    .map((i) => [
+      0,
+      0,
+      {
+        product_id: SKU_TO_ODOO_PRODUCT_ID[i.sku],
+        product_uom_qty: i.reorder,
+        price_unit: BRANCH_PRICE_KES,
+      },
+    ]);
+}
+
+/**
+ * Puts new quantities on a quotation that already exists. "locked" when it has been confirmed
+ * in Odoo (left as it is), "gone" when it was cancelled or deleted, "failed" when Odoo could
+ * not be reached. Never throws.
+ */
+export async function setDraftSalesOrderLines(
+  saleOrderId: number,
+  items: Array<{ sku: string; reorder: number }>
+): Promise<"updated" | "locked" | "gone" | "failed"> {
+  try {
+    const auth = await authenticate();
+    if (!auth) return "failed";
+    const call = <T>(method: string, args: unknown[], kwargs: object = {}) =>
+      jsonRpc<T>(auth.url, "object", "execute_kw", [auth.db, auth.uid, auth.apiKey, "sale.order", method, args, kwargs]);
+    const context = { allowed_company_ids: [PURE_NUTRITIONS_COMPANY_ID] };
+
+    const [order] = await call<Array<{ state: string }>>("search_read", [[["id", "=", saleOrderId]]], {
+      fields: ["state"],
+      context,
+    });
+    if (!order || order.state === "cancel") return "gone";
+    if (order.state !== "draft" && order.state !== "sent") return "locked";
+
+    const lines = orderLinesFor(items);
+    // [5] removes the old lines; never leave a quotation empty.
+    if (lines.length > 0) {
+      await call("write", [[saleOrderId], { order_line: [[5, 0, 0], ...lines] }], { context });
+    }
+    return "updated";
+  } catch (e) {
+    console.error("setDraftSalesOrderLines failed:", e instanceof Error ? e.message : e);
+    return "failed";
+  }
+}
+
 /**
  * Creates a draft Sales Order in Odoo for a branch's current reorder — one line per
  * product with an actual reorder quantity, in the Pure Nutritions company. Returns null
@@ -324,17 +373,7 @@ export async function createDraftSalesOrder(
     const auth = await authenticate();
     if (!auth) return null;
 
-    const orderLines = items
-      .filter((i) => i.reorder > 0 && SKU_TO_ODOO_PRODUCT_ID[i.sku])
-      .map((i) => [
-        0,
-        0,
-        {
-          product_id: SKU_TO_ODOO_PRODUCT_ID[i.sku],
-          product_uom_qty: i.reorder,
-          price_unit: BRANCH_PRICE_KES,
-        },
-      ]);
+    const orderLines = orderLinesFor(items);
     if (orderLines.length === 0) return null;
 
     const id = await jsonRpc<number>(auth.url, "object", "execute_kw", [

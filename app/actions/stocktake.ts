@@ -7,6 +7,7 @@ import { sendStocktakeSummaryEmail } from "@/lib/email";
 import { getHeadOfficeCopyEmail } from "@/lib/settings";
 import { createMerchandiserVisitExpense, attachPdfToExpense, attachFileToExpense } from "@/lib/odoo";
 import { minStockFor } from "@/lib/brand";
+import { quotationAfterCount } from "@/lib/auto-order";
 
 export type StocktakeItemInput = {
   sku: string;
@@ -217,6 +218,8 @@ export async function submitStocktake(input: StocktakeInput): Promise<SubmitResu
     });
   }
 
+  const quotation = await quotationAfterCount(store.id);
+
   const summary = {
     date: input.date,
     visitTime: input.embedded ? "" : input.visitTime.trim(),
@@ -241,7 +244,11 @@ export async function submitStocktake(input: StocktakeInput): Promise<SubmitResu
     })),
     competitors: competitors.map((c) => ({ brand: c.brand, gram: c.gram, description: c.description, price: c.price })),
   };
-  const pdfBuffer = await sendStocktakeSummaryEmail(store, summary, minStockFor(store.county));
+  const pdfBuffer = await sendStocktakeSummaryEmail(
+    store,
+    { ...summary, quotationName: quotation?.name ?? null },
+    minStockFor(store.county)
+  );
 
   // Head office gets its own copy, without the merchandiser's private details or fee.
   const headOffice = await getHeadOfficeCopyEmail();
